@@ -315,6 +315,132 @@
   color: var(--vp-c-text-2);
 }
 
+.hb-radios {
+  max-width: var(--hb-max);
+  margin: 0 auto 3.5rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+}
+
+.hb-radios__head h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+}
+
+.hb-radios__head p {
+  margin: 0 0 0.5rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.55;
+}
+
+.hb-radios__stale {
+  font-size: 0.875rem;
+  color: var(--vp-c-text-2);
+}
+
+.hb-radios__grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.hb-radios__card {
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+}
+
+.hb-radios__card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.hb-radios__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-radios__list > li + li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.hb-radios__model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+}
+
+.hb-radios__name {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  line-height: 1.35;
+}
+
+.hb-radios__badge {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  white-space: nowrap;
+}
+
+.hb-radios__desc {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--vp-c-text-2);
+}
+
+.hb-radios__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+}
+
+.hb-radios__tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-bg-soft);
+}
+
+.hb-radios__cta {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.hb-radios__cta h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.hb-radios__cta p {
+  margin: 0 0 1rem;
+  max-width: 40rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.55;
+}
+
 .hb-feature {
   display: grid;
   gap: var(--hb-gap);

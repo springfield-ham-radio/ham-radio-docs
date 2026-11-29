@@ -82,6 +82,7 @@ export default withMermaid(defineConfig({
   themeConfig: {
     nav: [
       { text: 'Download', link: '/#download' },
+      { text: 'Supported radios', link: '/#supported-radios' },
       { text: 'User Guide', link: '/guide/' },
       { text: 'Manufacturers', link: '/developer/for-manufacturers' },
       { text: 'Developer', link: '/developer/' }

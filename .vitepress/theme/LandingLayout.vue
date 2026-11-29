@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import releaseData from '../data/release.json'
+import radioCatalogData from '../data/radio-catalog.json'
 import LandingEnlargeableShot from './LandingEnlargeableShot.vue'
 import LandingLightbox, { type LightboxPayload } from './LandingLightbox.vue'
 import './landing.css'
@@ -16,6 +17,33 @@ type ReleaseData = {
 }
 
 const release = releaseData as ReleaseData
+
+type CatalogRadio = {
+  id: string
+  manufacturer: string
+  model: string
+  description?: string
+  driverVersion: string | null
+  tier?: string
+  tags: string[]
+}
+
+type RadioCatalogData = {
+  fallback: boolean
+  catalogUrl: string
+  schemaVersion: number | null
+  manufacturers: Array<{ name: string; radios: CatalogRadio[] }>
+  radioCount: number
+}
+
+const radioCatalog = radioCatalogData as RadioCatalogData
+
+const driverAuthoringHref = withBase('/developer/build-a-radio-driver')
+
+function displayModelName(manufacturer: string, model: string) {
+  const prefix = `${manufacturer} `
+  return model.startsWith(prefix) ? model.slice(prefix.length) : model
+}
 
 const downloadVersionLabel = computed(() =>
   release.fallback || !release.version ? 'latest release' : `HamBench ${release.version}`,
@@ -168,6 +196,69 @@ function openLightbox(payload: LightboxPayload) {
         <a :href="withBase('/guide/getting-started#unsigned-builds')">Unsigned builds</a>
         — hobby project, no Apple or Microsoft code signing yet.
       </p>
+    </section>
+
+    <section id="supported-radios" class="hb-radios" aria-labelledby="hb-radios-title">
+      <div class="hb-radios__head">
+        <h2 id="hb-radios-title">Supported radios</h2>
+        <p>
+          Official drivers from the
+          <a
+            href="https://github.com/springfield-ham-radio/radio-module-catalog"
+            rel="noopener noreferrer"
+          >radio module catalog</a>.
+          Capabilities come from each driver’s published config.
+        </p>
+        <p v-if="radioCatalog.fallback" class="hb-radios__stale">
+          Catalog sync was unavailable at build time; showing the last good list.
+        </p>
+      </div>
+
+      <div class="hb-radios__grid">
+        <article
+          v-for="group in radioCatalog.manufacturers"
+          :key="group.name"
+          class="hb-radios__card"
+          :aria-labelledby="`hb-radios-${group.name}`"
+        >
+          <h3 :id="`hb-radios-${group.name}`">{{ group.name }}</h3>
+          <ul class="hb-radios__list">
+            <li v-for="radio in group.radios" :key="radio.id">
+              <div class="hb-radios__model">
+                <span class="hb-radios__name">{{ displayModelName(group.name, radio.model) }}</span>
+                <span v-if="radio.driverVersion" class="hb-radios__badge">
+                  driver {{ radio.driverVersion }}
+                </span>
+              </div>
+              <p v-if="radio.description" class="hb-radios__desc">{{ radio.description }}</p>
+              <div
+                v-if="radio.tags.length"
+                class="hb-radios__tags"
+                role="list"
+                aria-label="Capabilities"
+              >
+                <span
+                  v-for="tag in radio.tags"
+                  :key="tag"
+                  class="hb-radios__tag"
+                  role="listitem"
+                >
+                  {{ tag }}
+                </span>
+              </div>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="hb-radios__cta">
+        <h3>Add your own radio</h3>
+        <p>
+          HamBench drivers are JSON modules. Start with the driver authoring guide, then publish through the catalog
+          workflow when you are ready.
+        </p>
+        <a class="hb-btn hb-btn--ghost" :href="driverAuthoringHref">Build a radio driver</a>
+      </div>
     </section>
 
     <section
