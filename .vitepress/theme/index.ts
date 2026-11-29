@@ -2,6 +2,7 @@ import { h } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import mermaid from 'mermaid'
 import './style.css'
+import LandingLayout from './LandingLayout.vue'
 
 // The mermaid package registers a window "load" listener with startOnLoad
 // true as soon as it is imported. That runs before Mermaid.vue applies the
@@ -22,7 +23,7 @@ export default {
       // Add any custom slots here if needed
     })
   },
-  enhanceApp() {
-    // Register any global components here if needed
-  }
+  enhanceApp({ app }) {
+    app.component('landing', LandingLayout)
+  },
 } 
