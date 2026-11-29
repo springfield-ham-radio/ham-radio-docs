@@ -385,9 +385,15 @@
   line-height: 1.35;
 }
 
-.hb-radios__version {
-  font-size: 0.75rem;
+.hb-radios__badge {
+  font-size: 0.6875rem;
+  font-weight: 500;
   color: var(--vp-c-text-2);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  white-space: nowrap;
 }
 
 .hb-radios__desc {
@@ -400,19 +406,20 @@
 .hb-radios__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.5rem 0 0;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
   padding: 0;
-  list-style: none;
 }
 
-.hb-radios__tags li {
+.hb-radios__tag {
+  display: inline-block;
   font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.15rem 0.5rem;
+  line-height: 1.2;
+  padding: 0.2rem 0.55rem;
   border-radius: 999px;
   border: 1px solid var(--vp-c-divider);
-  color: var(--vp-c-text-2);
+  color: var(--vp-c-brand-1);
   background: var(--vp-c-bg-soft);
 }
 

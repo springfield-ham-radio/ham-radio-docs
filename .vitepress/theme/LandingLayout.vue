@@ -40,6 +40,11 @@ const radioCatalog = radioCatalogData as RadioCatalogData
 
 const driverAuthoringHref = withBase('/developer/build-a-radio-driver')
 
+function displayModelName(manufacturer: string, model: string) {
+  const prefix = `${manufacturer} `
+  return model.startsWith(prefix) ? model.slice(prefix.length) : model
+}
+
 const downloadVersionLabel = computed(() =>
   release.fallback || !release.version ? 'latest release' : `HamBench ${release.version}`,
 )
@@ -220,13 +225,27 @@ function openLightbox(payload: LightboxPayload) {
           <ul class="hb-radios__list">
             <li v-for="radio in group.radios" :key="radio.id">
               <div class="hb-radios__model">
-                <span class="hb-radios__name">{{ radio.model }}</span>
-                <span v-if="radio.driverVersion" class="hb-radios__version">v{{ radio.driverVersion }}</span>
+                <span class="hb-radios__name">{{ displayModelName(group.name, radio.model) }}</span>
+                <span v-if="radio.driverVersion" class="hb-radios__badge">
+                  driver {{ radio.driverVersion }}
+                </span>
               </div>
               <p v-if="radio.description" class="hb-radios__desc">{{ radio.description }}</p>
-              <ul v-if="radio.tags.length" class="hb-radios__tags" aria-label="Capabilities">
-                <li v-for="tag in radio.tags" :key="tag">{{ tag }}</li>
-              </ul>
+              <div
+                v-if="radio.tags.length"
+                class="hb-radios__tags"
+                role="list"
+                aria-label="Capabilities"
+              >
+                <span
+                  v-for="tag in radio.tags"
+                  :key="tag"
+                  class="hb-radios__tag"
+                  role="listitem"
+                >
+                  {{ tag }}
+                </span>
+              </div>
             </li>
           </ul>
         </article>
