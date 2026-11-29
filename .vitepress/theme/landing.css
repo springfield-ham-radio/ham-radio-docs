@@ -109,11 +109,129 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
+.hb-shot-enlarge {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+
+.hb-shot-enlarge:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
 .hb-hero__shot img,
-.hb-feature img {
+.hb-feature img,
+.hb-shot-enlarge img {
   display: block;
   width: 100%;
   height: auto;
+  pointer-events: none;
+}
+
+.hb-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.hb-lightbox__backdrop {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+}
+
+.dark .hb-lightbox__backdrop {
+  background: rgba(0, 0, 0, 0.84);
+}
+
+.hb-lightbox__panel {
+  position: relative;
+  z-index: 1;
+  width: min(1600px, 96vw);
+  max-height: 92vh;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.hb-lightbox__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.hb-lightbox__close:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.hb-lightbox__close:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.hb-lightbox__img {
+  display: block;
+  width: 100%;
+  max-width: 1600px;
+  max-height: 92vh;
+  height: auto;
+  object-fit: contain;
+  background: var(--vp-c-bg-soft);
+}
+
+.hb-lightbox-fade-enter-active,
+.hb-lightbox-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.hb-lightbox-fade-enter-active .hb-lightbox__panel,
+.hb-lightbox-fade-leave-active .hb-lightbox__panel {
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.hb-lightbox-fade-enter-from,
+.hb-lightbox-fade-leave-to {
+  opacity: 0;
+}
+
+.hb-lightbox-fade-enter-from .hb-lightbox__panel,
+.hb-lightbox-fade-leave-to .hb-lightbox__panel {
+  opacity: 0;
+  transform: scale(0.98);
 }
 
 .hb-download {
