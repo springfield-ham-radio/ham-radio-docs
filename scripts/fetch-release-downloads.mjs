@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,7 +10,22 @@ const REPO = 'ham-radio-ui'
 const RELEASES_PAGE = `https://github.com/${OWNER}/${REPO}/releases/latest`
 const API_URL = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`
 
-/** @typedef {{ label: string; url: string }} DownloadLink */
+/** @typedef {{ shortLabel: string; fileName: string; url: string }} DownloadLink */
+
+/**
+ * @param {string} fileName
+ * @returns {string}
+ */
+function shortLabelForAsset(fileName) {
+  if (/macOS-Apple-Silicon\.dmg$/i.test(fileName)) return 'Apple Silicon .dmg'
+  if (/macOS-Intel\.dmg$/i.test(fileName)) return 'Intel .dmg'
+  if (/Windows-x64\.exe$/i.test(fileName)) return '.exe'
+  if (/Windows-x64\.msi$/i.test(fileName)) return '.msi'
+  if (/Linux-.*\.AppImage$/i.test(fileName)) return 'AppImage'
+  if (/Linux-.*\.deb$/i.test(fileName)) return '.deb'
+  if (/Linux-.*\.rpm$/i.test(fileName)) return '.rpm'
+  return fileName
+}
 
 /**
  * @param {Array<{ name: string; browser_download_url: string }>} assets
@@ -20,7 +35,11 @@ function categorizeAssets(assets) {
   const pick = (pattern) => {
     const asset = assets.find((entry) => pattern.test(entry.name))
     if (!asset) return undefined
-    return { label: asset.name, url: asset.browser_download_url }
+    return {
+      shortLabel: shortLabelForAsset(asset.name),
+      fileName: asset.name,
+      url: asset.browser_download_url,
+    }
   }
 
   const mac = [pick(/^HamBench-.*-macOS-Apple-Silicon\.dmg$/), pick(/^HamBench-.*-macOS-Intel\.dmg$/)].filter(Boolean)
@@ -73,6 +92,15 @@ function normalizeRelease(payload) {
   }
 }
 
+async function readExistingRelease() {
+  try {
+    const text = await readFile(outPath, 'utf8')
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 async function fetchLatestRelease() {
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -89,12 +117,24 @@ async function fetchLatestRelease() {
     return normalizeRelease(await response.json())
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.warn(`fetch-release-downloads: ${message}; using releases page fallback`)
+    console.warn(`fetch-release-downloads: ${message}`)
     return normalizeRelease(null)
   }
 }
 
-const data = await fetchLatestRelease()
+const fetched = await fetchLatestRelease()
+let data = fetched
+
+if (fetched.fallback) {
+  const existing = await readExistingRelease()
+  if (existing && existing.fallback === false) {
+    console.warn('fetch-release-downloads: API unavailable; keeping existing release.json')
+    data = existing
+  } else {
+    console.warn('fetch-release-downloads: using releases page fallback')
+  }
+}
+
 await mkdir(dirname(outPath), { recursive: true })
 await writeFile(outPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
 console.log(

@@ -77,7 +77,7 @@
 
 .hb-btn--primary {
   background: var(--vp-c-brand-1);
-  color: var(--vp-c-bg);
+  color: var(--vp-button-brand-text, #fff);
 }
 
 .hb-btn--primary:hover {
@@ -164,7 +164,27 @@
 }
 
 .hb-download__card a {
-  word-break: break-all;
+  display: inline-block;
+  text-decoration: none;
+  color: var(--vp-c-brand-1);
+  line-height: 1.35;
+}
+
+.hb-download__card a:hover .hb-download__short {
+  text-decoration: underline;
+}
+
+.hb-download__short {
+  display: block;
+  font-weight: 600;
+}
+
+.hb-download__file {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
 }
 
 .hb-download__fallback {

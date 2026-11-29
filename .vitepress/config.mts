@@ -30,7 +30,7 @@ export default withMermaid(defineConfig({
   appearance: true,
 
   sitemap: {
-    hostname: 'https://springfield-ham-radio.github.io/ham-radio-docs',
+    hostname: 'https://springfield-ham-radio.github.io/ham-radio-docs/',
   },
 
   transformHead({ pageData }) {

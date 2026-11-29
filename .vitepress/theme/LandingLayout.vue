@@ -4,7 +4,7 @@ import { withBase } from 'vitepress'
 import releaseData from '../data/release.json'
 import './landing.css'
 
-type DownloadLink = { label: string; url: string }
+type DownloadLink = { shortLabel: string; fileName: string; url: string; label?: string }
 
 type ReleaseData = {
   fallback: boolean
@@ -45,7 +45,7 @@ const features = [
     body: 'Plot located library channels and repeaters, filter by band and on-air status, and draw a dashed trip line through each stop. Distance rings and popups stay in sync with the table.',
     image: 'landing-map-1600x1000.png',
     alt: 'HamBench Map page with repeater pins and a trip route',
-    guide: { text: 'Stations and antennas', href: '/guide/antennas' },
+    guide: { text: 'Channel library', href: '/guide/channels' },
   },
   {
     id: 'aprs',
@@ -56,7 +56,11 @@ const features = [
     alt: 'HamBench APRS map with heard stations',
     secondImage: 'landing-aprs-messages-1600x1000.png',
     secondAlt: 'HamBench APRS message list',
-    guide: { text: 'Live CAT', href: '/guide/cat' },
+    guide: {
+      text: 'APRS guide',
+      href: 'https://github.com/springfield-ham-radio/ham-radio-ui/blob/main/docs/aprs.md',
+      external: true,
+    },
   },
   {
     id: 'backups',
@@ -65,7 +69,7 @@ const features = [
     body: 'Successful reads can store a timestamped image backup. Preferences lists every backup with manufacturer, model, and kind, and restore puts the image back on an open radio card.',
     image: 'landing-backups-1600x1000.png',
     alt: 'HamBench Preferences backups list',
-    guide: { text: 'Install HamBench', href: '/guide/getting-started' },
+    guide: { text: 'Read and write memory', href: '/guide/radio' },
   },
 ]
 
@@ -80,6 +84,11 @@ const alsoInTheApp = [
 
 function shotSrc(fileName: string) {
   return withBase(`/landing/${fileName}`)
+}
+
+function guideHref(feature: (typeof features)[number]) {
+  const guide = feature.guide as { href: string; external?: boolean }
+  return guide.external ? guide.href : withBase(guide.href)
 }
 
 </script>
@@ -135,7 +144,14 @@ function shotSrc(fileName: string) {
           <h3>{{ platform }}</h3>
           <ul>
             <li v-for="link in links" :key="link.url">
-              <a :href="link.url" rel="noopener noreferrer">{{ link.label }}</a>
+              <a
+                :href="link.url"
+                :title="link.fileName ?? link.label"
+                rel="noopener noreferrer"
+              >
+                <span class="hb-download__short">{{ link.shortLabel ?? link.label }}</span>
+                <span v-if="link.fileName" class="hb-download__file">{{ link.fileName }}</span>
+              </a>
             </li>
           </ul>
         </div>
@@ -159,7 +175,13 @@ function shotSrc(fileName: string) {
         <p class="hb-eyebrow">{{ feature.kicker }}</p>
         <h2 :id="`hb-feature-${feature.id}`">{{ feature.title }}</h2>
         <p>{{ feature.body }}</p>
-        <a class="hb-link" :href="withBase(feature.guide.href)">{{ feature.guide.text }} →</a>
+        <a
+          class="hb-link"
+          :href="guideHref(feature)"
+          :rel="(feature.guide as { external?: boolean }).external ? 'noopener noreferrer' : undefined"
+        >
+          {{ feature.guide.text }} →
+        </a>
       </div>
       <div class="hb-feature__shots" :class="{ 'hb-feature__shots--pair': feature.secondImage }">
         <figure>
