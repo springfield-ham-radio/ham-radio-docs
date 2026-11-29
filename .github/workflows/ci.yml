@@ -20,8 +20,8 @@ jobs:
       - run: npm install --global corepack@0.36.0
       - run: corepack enable
       - run: yarn install --immutable
-      - run: yarn playwright install chromium
       - run: yarn build
+      - run: yarn playwright install chromium
       - name: Browser smoke over the built site
         run: |
           yarn preview --host 127.0.0.1 --port 4173 &
