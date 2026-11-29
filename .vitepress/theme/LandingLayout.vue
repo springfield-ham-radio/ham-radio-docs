@@ -25,8 +25,8 @@ const features = [
     kicker: 'Read and write memory',
     title: 'Program the radio you own',
     body: 'Open a card for each radio, read or write clone memory, edit channels in place, and keep JSON memory files on disk. Baofeng UV-5R and Kenwood TH-F6, TH-D74, and TM-D710A ship as installable JSON modules from the official catalog.',
-    image: 'landing-radio-1600x1000.png',
-    alt: 'HamBench Radio page with channel memory loaded on a fixture radio',
+    image: 'landing-radio-hero-1600x1000.png',
+    alt: 'HamBench editing a channel in radio memory',
     guide: { text: 'Read and write memory', href: '/guide/radio' },
   },
   {
@@ -114,10 +114,10 @@ function guideHref(feature: (typeof features)[number]) {
       </div>
       <figure class="hb-hero__shot">
         <img
-          :src="shotSrc('landing-radio-hero-1600x1000.png')"
+          :src="shotSrc('landing-radio-1600x1000.png')"
           width="1600"
           height="1000"
-          alt="HamBench editing a channel in radio memory"
+          alt="HamBench Radio page with channel memory loaded on a fixture radio"
           loading="eager"
           decoding="async"
         />
