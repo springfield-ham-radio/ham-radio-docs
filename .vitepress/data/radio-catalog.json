@@ -1,0 +1,73 @@
+{
+  "fallback": false,
+  "fetchedAt": "2026-11-29T21:01:05.617Z",
+  "catalogUrl": "https://springfield-ham-radio.github.io/radio-module-catalog/catalog.json",
+  "schemaVersion": 3,
+  "manufacturers": [
+    {
+      "name": "Baofeng",
+      "radios": [
+        {
+          "id": "baofeng-uv5r",
+          "manufacturer": "Baofeng",
+          "model": "Baofeng UV-5R / UV-5R Plus",
+          "description": "Baofeng UV-5R series (UV-5R and UV-5RE Plus share one config)",
+          "driverVersion": "3.8.0",
+          "tier": "official",
+          "tags": [
+            "Memory",
+            "Channels",
+            "Settings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kenwood",
+      "radios": [
+        {
+          "id": "kenwood-th-d74",
+          "manufacturer": "Kenwood",
+          "model": "Kenwood TH-D74",
+          "driverVersion": "1.35.0",
+          "tier": "official",
+          "tags": [
+            "Memory",
+            "Channels",
+            "Settings",
+            "CAT",
+            "APRS/KISS"
+          ]
+        },
+        {
+          "id": "kenwood-th-f6",
+          "manufacturer": "Kenwood",
+          "model": "Kenwood TH-F6",
+          "driverVersion": "1.14.0",
+          "tier": "official",
+          "tags": [
+            "Memory",
+            "Channels",
+            "Settings",
+            "CAT"
+          ]
+        },
+        {
+          "id": "kenwood-tm-d710a",
+          "manufacturer": "Kenwood",
+          "model": "Kenwood TM-D710A",
+          "driverVersion": "1.16.0",
+          "tier": "official",
+          "tags": [
+            "Memory",
+            "Channels",
+            "Settings",
+            "CAT",
+            "APRS/KISS"
+          ]
+        }
+      ]
+    }
+  ],
+  "radioCount": 4
+}
