@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import releaseData from '../data/release.json'
+import LandingEnlargeableShot from './LandingEnlargeableShot.vue'
+import LandingLightbox, { type LightboxPayload } from './LandingLightbox.vue'
 import './landing.css'
 
 type DownloadLink = { shortLabel: string; fileName: string; url: string; label?: string }
@@ -25,8 +27,8 @@ const features = [
     kicker: 'Read and write memory',
     title: 'Program the radio you own',
     body: 'Open a card for each radio, read or write clone memory, edit channels in place, and keep JSON memory files on disk. Baofeng UV-5R and Kenwood TH-F6, TH-D74, and TM-D710A ship as installable JSON modules from the official catalog.',
-    image: 'landing-radio-1600x1000.png',
-    alt: 'HamBench Radio page with channel memory loaded on a fixture radio',
+    image: 'landing-radio-hero-1600x1000.png',
+    alt: 'HamBench editing a channel in radio memory',
     guide: { text: 'Read and write memory', href: '/guide/radio' },
   },
   {
@@ -91,6 +93,12 @@ function guideHref(feature: (typeof features)[number]) {
   return guide.external ? guide.href : withBase(guide.href)
 }
 
+const lightbox = ref<LightboxPayload | null>(null)
+
+function openLightbox(payload: LightboxPayload) {
+  lightbox.value = payload
+}
+
 </script>
 
 <template>
@@ -113,13 +121,11 @@ function guideHref(feature: (typeof features)[number]) {
         </p>
       </div>
       <figure class="hb-hero__shot">
-        <img
-          :src="shotSrc('landing-radio-hero-1600x1000.png')"
-          width="1600"
-          height="1000"
-          alt="HamBench editing a channel in radio memory"
+        <LandingEnlargeableShot
+          :src="shotSrc('landing-radio-1600x1000.png')"
+          alt="HamBench Radio page with channel memory loaded on a fixture radio"
           loading="eager"
-          decoding="async"
+          @enlarge="openLightbox"
         />
       </figure>
     </section>
@@ -185,23 +191,17 @@ function guideHref(feature: (typeof features)[number]) {
       </div>
       <div class="hb-feature__shots" :class="{ 'hb-feature__shots--pair': feature.secondImage }">
         <figure>
-          <img
+          <LandingEnlargeableShot
             :src="shotSrc(feature.image)"
-            width="1600"
-            height="1000"
             :alt="feature.alt"
-            loading="lazy"
-            decoding="async"
+            @enlarge="openLightbox"
           />
         </figure>
         <figure v-if="feature.secondImage">
-          <img
+          <LandingEnlargeableShot
             :src="shotSrc(feature.secondImage)"
-            width="1600"
-            height="1000"
-            :alt="feature.secondAlt"
-            loading="lazy"
-            decoding="async"
+            :alt="feature.secondAlt ?? ''"
+            @enlarge="openLightbox"
           />
         </figure>
       </div>
@@ -227,5 +227,7 @@ function guideHref(feature: (typeof features)[number]) {
         <a :href="release.releasesPage" rel="noopener noreferrer">Releases</a>
       </nav>
     </footer>
+
+    <LandingLightbox v-model="lightbox" />
   </div>
 </template>
