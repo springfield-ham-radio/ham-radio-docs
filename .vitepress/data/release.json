@@ -1,0 +1,67 @@
+{
+  "fallback": false,
+  "version": "3.27.0",
+  "tagName": "v3.27.0",
+  "publishedAt": "2026-11-28T23:06:02Z",
+  "releasesPage": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/tag/v3.27.0",
+  "groups": {
+    "macOS": [
+      {
+        "shortLabel": "Apple Silicon .dmg",
+        "fileName": "HamBench-3.27.0-macOS-Apple-Silicon.dmg",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-macOS-Apple-Silicon.dmg"
+      },
+      {
+        "shortLabel": "Intel .dmg",
+        "fileName": "HamBench-3.27.0-macOS-Intel.dmg",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-macOS-Intel.dmg"
+      }
+    ],
+    "Windows": [
+      {
+        "shortLabel": ".exe",
+        "fileName": "HamBench-3.27.0-Windows-x64.exe",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Windows-x64.exe"
+      },
+      {
+        "shortLabel": ".msi",
+        "fileName": "HamBench-3.27.0-Windows-x64.msi",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Windows-x64.msi"
+      }
+    ],
+    "Linux x64": [
+      {
+        "shortLabel": "AppImage",
+        "fileName": "HamBench-3.27.0-Linux-x64.AppImage",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-x64.AppImage"
+      },
+      {
+        "shortLabel": ".deb",
+        "fileName": "HamBench-3.27.0-Linux-x64.deb",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-x64.deb"
+      },
+      {
+        "shortLabel": ".rpm",
+        "fileName": "HamBench-3.27.0-Linux-x64.rpm",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-x64.rpm"
+      }
+    ],
+    "Linux ARM64": [
+      {
+        "shortLabel": "AppImage",
+        "fileName": "HamBench-3.27.0-Linux-arm64.AppImage",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-arm64.AppImage"
+      },
+      {
+        "shortLabel": ".deb",
+        "fileName": "HamBench-3.27.0-Linux-arm64.deb",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-arm64.deb"
+      },
+      {
+        "shortLabel": ".rpm",
+        "fileName": "HamBench-3.27.0-Linux-arm64.rpm",
+        "url": "https://github.com/springfield-ham-radio/ham-radio-ui/releases/download/v3.27.0/HamBench-3.27.0-Linux-arm64.rpm"
+      }
+    ]
+  }
+}

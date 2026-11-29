@@ -24,12 +24,64 @@ export default withMermaid(defineConfig({
   },
 
   title: "HamBench",
-  description: "Documentation for HamBench",
+  description:
+    "HamBench is a free MIT-licensed desktop app for amateur radio memory, live CAT, repeater libraries, and APRS on macOS, Windows, and Linux.",
 
   appearance: true,
 
+  sitemap: {
+    hostname: 'https://springfield-ham-radio.github.io/ham-radio-docs/',
+  },
+
+  transformHead({ pageData }) {
+    const isLanding = pageData.relativePath === 'index.md'
+    if (!isLanding) {
+      return []
+    }
+
+    const origin = 'https://springfield-ham-radio.github.io'
+    const canonical = `${origin}/ham-radio-docs/`
+    const ogImage = `${origin}/ham-radio-docs/og.png`
+    const description =
+      pageData.description ??
+      'HamBench is a free MIT-licensed desktop app for amateur radio memory, live CAT, repeater libraries, and APRS on macOS, Windows, and Linux.'
+
+    return [
+      ['link', { rel: 'canonical', href: canonical }],
+      ['meta', { property: 'og:title', content: 'HamBench' }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:url', content: canonical }],
+      ['meta', { property: 'og:image', content: ogImage }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: 'HamBench' }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: ogImage }],
+      [
+        'script',
+        {
+          type: 'application/ld+json',
+        },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: 'HamBench',
+          applicationCategory: 'DesktopApplication',
+          operatingSystem: 'macOS, Windows, Linux',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          license: 'https://opensource.org/licenses/MIT',
+          author: { '@type': 'Person', name: 'Bryan Hunt', alternateName: 'KF5UFJ' },
+          downloadUrl: 'https://github.com/springfield-ham-radio/ham-radio-ui/releases/latest',
+          description,
+          url: canonical,
+        }),
+      ],
+    ]
+  },
+
   themeConfig: {
     nav: [
+      { text: 'Download', link: '/#download' },
       { text: 'User Guide', link: '/guide/' },
       { text: 'Manufacturers', link: '/developer/for-manufacturers' },
       { text: 'Developer', link: '/developer/' }

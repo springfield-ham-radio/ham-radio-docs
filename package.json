@@ -24,7 +24,9 @@
   },
   "scripts": {
     "dev": "vitepress dev",
-    "build": "node scripts/render-config-reference.mjs --check && node scripts/check-mermaid.mjs && vitepress build",
+    "build": "node scripts/fetch-release-downloads.mjs && node scripts/render-config-reference.mjs --check && node scripts/check-mermaid.mjs && vitepress build",
+    "og:generate": "node scripts/generate-og.mjs",
+    "capture:landing-artifacts": "node scripts/capture-docs-landing-preview.mjs",
     "check:config-reference": "node scripts/render-config-reference.mjs --check",
     "check:mermaid": "node scripts/check-mermaid.mjs",
     "test:pages": "node scripts/smoke-pages.mjs",
