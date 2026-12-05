@@ -37,7 +37,7 @@ Only one program should open the app port at a time.
 
 ## Steps on the Sniffer tab
 
-1. Confirm **Sniffer runs on: This computer** under [Preferences → Sniffer](/guide/sniffer#preferences--sniffer). Run **Install** if status shows the sniffer is missing or older than the bundle.
+1. Confirm **Sniffer runs on: This computer** under [Preferences → Sniffer](/guide/sniffer#preferences-→-sniffer). Run **Install** if status shows the sniffer is missing or older than the bundle.
 2. On **Sniffer** tab: choose **Radio port** and refresh the list if needed.
 3. Expand **Advanced serial settings** if you need a non-default **Baud rate**, **RTS**, or **DTR** (defaults are often 9600 with RTS/DTR asserted). An open radio card may prefill these once; the tab remembers its own values.
 4. **Windows only:** install a virtual COM pair first ([Virtual COM ports on Windows](/guide/sniffer-windows-virtual-com)). Enter **App port (Windows COM)** and **Sniffer port (Windows COM)** before **Start capture**.
@@ -61,6 +61,8 @@ Many macOS vendor apps only list **`/dev/cu.*`** devices. HamBench Read/Write is
 ## Windows
 
 HamBench does not create COM ports. Pair two ports with third-party software, then map them to **App port** and **Sniffer port**.
+
+**Install directory** `~/ham-radio-sniffer` expands to `%USERPROFILE%\ham-radio-sniffer`. **Install** copies `ham-radio-sniffer.exe` there; local capture logs go under `<install>\captures\`, and **Open process log** opens `<install>\sniffer.log`.
 
 ### Tested example
 
@@ -93,7 +95,7 @@ Bridge diagnostics (when the bridge is up) include computer/radio open state, by
 
 With capture running, HamBench Read/Write on the app port triggers sniffer baud updates in **local mode only**. The **Traffic** panel shows **BAUD** rows. If the installed sniffer is below **0.2.0**, install a newer copy under Preferences.
 
-After a full page reload on Windows, in-app baud registration is lost until you **Stop capture** and **Start capture** again (or re-attach from the tab).
+After a full page reload on Windows, in-app baud registration is lost until you **Stop capture** and **Start capture** again.
 
 ## Troubleshooting (local)
 
