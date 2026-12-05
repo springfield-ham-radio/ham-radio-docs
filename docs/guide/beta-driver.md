@@ -1,29 +1,62 @@
 # Install a beta driver
 
-A **beta driver** is a single-radio zip a module author built with `yarn pack:beta` and sent you (email, chat, or USB). It is not in the official catalog. Official installs stay on [Install radios](/guide/install-radios). Authors build the zip with [Build a beta driver](/developer/beta-driver). The contract is [ADR 0010](/developer/adr/0010-local-beta-driver-zips).
+A **beta driver** is a radio module whose version is `major.minor.patch-beta.<n>` (for example `1.0.0-beta.1`). Beta means less tested, not read-only. Official stable drivers stay on [Install radios](/guide/install-radios). Authors ship betas through the beta catalog or a hand-built zip ([Build a beta driver](/developer/beta-driver)). The catalog design is [ADR 0015](/developer/adr/0015-beta-channel-in-module-catalog).
 
-You need the zip (for example `radio-module-kenwood-th-d74-1.11.2-beta.1.zip`) and the `sha256:` line from the author.
+HamBench fetches the beta catalog from GitHub Pages only when **Show beta drivers** is on or you already have a beta driver installed:
 
-## Install
+`https://springfield-ham-radio.github.io/radio-module-catalog/catalog-beta.json`
+
+A failed beta fetch never changes the stable driver list.
+
+## Turn on beta drivers
 
 1. Open **Preferences → Drivers**.
-2. Click **Install from file…** and choose the beta zip.
-3. Read **Install beta driver?**. It says beta drivers are not published on the official catalog, shows the file path, the version parsed from the file name, and `sha256:` of the file. Confirm that digest matches the one the author sent.
-4. Click **Install beta**.
+2. Turn on **Show beta drivers**.
 
-If `minApiVersion` in the zip is newer than this HamBench, install stops and the new files are removed. Update HamBench and try again.
+The first time, HamBench shows **Show beta drivers?** with a warning to back up your radio and report problems on GitHub. Confirm with **Show beta drivers**.
 
-The installed row shows a **Beta** badge. The version line looks like `v1.11.2-beta.1 · kenwood-th-d74`. On the list of catalog drivers, that model shows **Beta installed**.
+Turning the setting off hides the **Beta drivers** section and stops fetching the beta catalog, unless a beta driver is still installed. Installed betas stay on disk, keep updating, and keep **Switch to stable** available.
 
-## While the beta is installed
+## Install from the beta catalog
 
-Nothing replaces a beta in the background. HamBench orders versions as `1.11.1-beta.1` < `1.11.1` < `1.11.2-beta.1`. The number after `-beta.` compares as a number, so beta 2 is older than beta 10.
+With **Show beta drivers** on, scroll to **Beta drivers**. Each row shows a version and trust badges (**Official** or **Community**, plus **Beta**). Click **Install**, read **Install beta driver?**, then **Install beta**. The download is hash-checked like any catalog install.
 
-- When the official catalog version is **newer** than the beta (catalog `1.11.1`, beta `1.11.1-beta.1`, or catalog `1.11.2`, beta `1.11.1-beta.1`) and this app can run that catalog entry, **Update** installs the official driver, deletes the beta directory, and the badge becomes **Official**.
-- When the beta is **newer** than the catalog (beta `1.11.2-beta.1`, catalog `1.11.1`), there is no **Update**. **Replace with official vX.Y.Z** is the way back. The confirm names both versions and says the beta files will be removed.
-- **Switch to verified** and **Switch all to verified** apply to other local files, not to a beta row.
-- **Remove** deletes that radio's beta directory. Other installed radios stay.
+Radios you already installed do not appear in **Beta drivers**. Use **Switch to beta** on the installed row instead.
 
-## Other local files
+## Switch between stable and beta
 
-**Install from file…** still accepts zips that are not `x.y.z-beta.n` and single JSON configs. Those use **Install unverified module?** / **Install anyway**, and the row stays **Unverified**. The catalog list calls that row **Local file installed**.
+On an installed driver in **Preferences → Drivers**:
+
+- **Switch to beta v…** appears when **Show beta drivers** is on, you are on the stable catalog build, and the beta catalog lists a newer beta for that model. Confirm **Switch to the beta driver?** with **Switch to beta**.
+- **Switch to stable v…** appears on a beta row whenever a stable catalog entry exists for that model, even when that stable version is older than the beta (a deliberate downgrade). Confirm **Switch to the stable driver?** with **Switch to stable**. This stays available when **Show beta drivers** is off.
+
+HamBench blocks **Switch to beta**, **Switch to stable**, and **Update** while a card for that model has a read or write in progress. Finish or cancel the transfer first.
+
+After a switch, open cards for that model unload their memory and discard unsaved edits on those cards. The card stays open. Read from the radio again.
+
+A stable install never moves to a beta through **Update**. **Update** only offers stable catalog versions on stable rows. On a beta row, **Update** picks the newer of the matching beta and stable catalog entries (beta updates until graduation).
+
+When the stable catalog version is newer than your beta (for example stable `1.0.0` after beta `1.0.0-beta.4`), **Update** installs the stable driver and removes the beta. That is graduation.
+
+## Read-only drivers
+
+Beta is not read-only. A driver that cannot write memory sets `capabilities.memoryWrite` to `false` in its config. That can be true for a stable or a beta driver.
+
+- On the installed row in **Preferences → Drivers**, the version line ends with **· Read-only** when the driver is read-only.
+- On the radio card, **Write** and **Write to Radio** stay disabled. The tooltip is **This driver is read-only.**
+
+## Badges
+
+- Installed beta rows show a **Beta** badge (catalog or local zip).
+- Catalog rows for a model with a beta installed show **Beta installed**.
+- On a radio card header, HamBench shows **Beta** only when the installed driver is a beta. It does not repeat **Official** or **Community** there.
+
+## Install from a file
+
+**Install from file…** still accepts a beta zip an author sent you. The dialog is **Install beta driver?** with the file path, version, and `sha256:` digest. Click **Install beta**. That install is source `user` with a **Beta** badge, not **Unverified**. It does not update from the catalog until you **Update** or switch to a catalog build.
+
+See [Install radios](/guide/install-radios) for other local files.
+
+## When the beta catalog cannot load
+
+If the beta catalog fetch fails, **Beta drivers** shows **Couldn't load the beta catalog**, the error detail, guidance, and **Retry**. Installed drivers and the stable catalog list are unchanged.

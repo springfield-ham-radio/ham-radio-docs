@@ -11,6 +11,8 @@ HamBench does not bundle every radio. You install **JSON radio modules** for the
 
 Later, open **Preferences → Drivers**. Installed and available drivers are grouped by manufacturer, with each model listed underneath. The version under an installed model is that radio's driver version. **Install** downloads that radio's zip. Official modules show a marker when a newer catalog version is available; **Update** downloads that radio's zip.
 
+Less-tested drivers with versions like `1.0.0-beta.1` live in a separate beta catalog. Turn on **Show beta drivers** to list them, install one, or switch an installed radio to its beta and back. See [Install a beta driver](/guide/beta-driver).
+
 After a driver is installed, add the radio you own under **Preferences → Radios**: a name, that manufacturer and model, the baud rate when the driver lists more than one, the serial port you usually use, and its usual transmit power in watts. The Radio page opens those radios as cards.
 
 After a driver update that adds CAT fields, **Update** (or reinstall) the module so the catalog picks up the new `cat` profile.
@@ -19,7 +21,7 @@ After a driver update that adds CAT fields, **Update** (or reinstall) the module
 
 **Install from file…** accepts a module zip (same layout as GitHub Release assets) or a single radio config JSON (with sibling `$ref` files).
 
-A zip whose name ends in `-beta.<n>` opens **Install beta driver?** and shows the file SHA-256. After install the row is **Beta**. See [Install a beta driver](/guide/beta-driver).
+A zip whose name ends in `-beta.<n>` opens **Install beta driver?** and shows the file SHA-256. After install the row is **Beta**. The same label applies to a beta you install from the catalog when **Show beta drivers** is on. See [Install a beta driver](/guide/beta-driver).
 
 Any other local zip or JSON uses **Install unverified module?**. Those rows are source `user`, labeled **Unverified**, and are not updated from the official catalog. This still works if the official catalog is unreachable.
 

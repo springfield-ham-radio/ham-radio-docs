@@ -82,9 +82,22 @@ Do not invent a second entry for a marketing name that shares the config. UV-5RE
 
 [Update module catalog](https://github.com/springfield-ham-radio/radio-module-catalog/blob/main/.github/workflows/update-catalog.yml) runs hourly, on `workflow_dispatch`, and on `repository_dispatch` type `module-released`. For each entry it lists stable releases of the repo in `downloadUrl`, considers assets named `radio-module-<id>-<semver>.zip`, takes the highest semver, checks the SHA-256 against the release digest, requires exactly one `configs/*.json`, and requires `id.model` to equal the catalog `id`. It then sets `version`, `name`, `config`, `minApiVersion`, `downloadUrl`, and `integrity` from that zip.
 
-A release that omits one radio does not delete that radio's catalog entry. Drafts and prereleases are ignored. There is no beta catalog. Placeholder integrity values are rejected.
+A release that omits one radio does not delete that radio's catalog entry. Drafts and prereleases are ignored for `catalog.json`. Placeholder integrity values are rejected.
 
-`main` is protected. The workflow force-pushes `chore/sync-module-releases` and opens or updates a pull request. It does not open a pull request that changes `schemaVersion`. Merging publishes GitHub Pages at `https://springfield-ham-radio.github.io/radio-module-catalog/catalog.json`.
+### Beta catalog (`catalog-beta.json`)
+
+Beta entries live in a second document, `catalog-beta.json`, on the same GitHub Pages site ([ADR 0015](/developer/adr/0015-beta-channel-in-module-catalog)). It uses schema version 3 and the same entry fields as `catalog.json`. Every entry's `version` must be `major.minor.patch-beta.<n>` and its asset must be named `radio-module-<id>-<version>.zip`.
+
+| | Stable (`catalog.json`) | Beta (`catalog-beta.json`) |
+| --- | --- | --- |
+| First listing | Pull request Bryan approves | Pull request Bryan approves |
+| Sync source | Normal GitHub **releases**, assets `radio-module-<id>-<semver>.zip` with strict `x.y.z` | GitHub **prereleases**, assets `radio-module-<id>-<x.y.z>-beta.<n>.zip` |
+| Ignored assets | Drafts and prereleases; beta-named zips on normal releases | Stable-named zips on prereleases |
+| Graduation | — | When sync sees the same `id` in `catalog.json` at a version greater than the beta entry, the beta entry is removed (no config bump needed: `1.0.0-beta.4` sorts below `1.0.0`) |
+
+The sync workflow runs a second pass for `catalog-beta.json` with the same digest, single-config, and `id.model` checks as stable. It does not add new ids; authors add them by pull request. Publish a beta zip with `yarn pack:beta <id> <n>` ([Build a beta driver](/developer/beta-driver)) and attach it to a prerelease, for example `gh release create beta-<id>-<version> --prerelease` (tag not `v*`, so semantic-release does not pick it up).
+
+`main` is protected. The workflow force-pushes `chore/sync-module-releases` and opens or updates a pull request. It does not open a pull request that changes `schemaVersion`. Merging publishes GitHub Pages at `https://springfield-ham-radio.github.io/radio-module-catalog/catalog.json` and `catalog-beta.json`.
 
 Check locally with `node scripts/update-catalog.mjs --dry-run` in the catalog repo.
 
