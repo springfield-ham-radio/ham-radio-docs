@@ -38,7 +38,7 @@ Repo layout and `package.json` are on [Create a radio module](/developer/radio-m
 
 Use the sniffer when the programming protocol is not already written down. [Sniffer](/guide/sniffer) is the connection and install steps. For a clone-style radio such as the UV-5R, the capture you want is one full memory read and one full memory write from a cable you trust (the manufacturer's software, or HamBench once a draft protocol runs).
 
-1. **Preferences → Sniffer**, then **Radio → Sniffer**. Computer port is the debug cable. Radio port is the programming cable. Turn on **Bridge ports**.
+1. Enable the header **Sniffer** tab under **Preferences → Developer**, then follow [Sniffer](/guide/sniffer). For remote capture: **Computer port** is the debug cable on the sniffer host and **Radio port** is the programming cable; turn **Bridge ports** on to start capture. For local capture on the same PC as the cable, use **Start capture** and Read/Write on the sniffer app port ([local sniffer](/guide/sniffer-local)).
 2. Run a memory read in the software on the computer side. **Save capture**. The file kind is `springfield-ham-radio-sniffer-capture`. Prefer the `log` array (`SEND` / `RECV`) when you compare it with a HamBench serial log.
 3. Change one channel, or one setting, and capture a second read. The Driver editor's Debug tab diffs two clones. That diff is where the field lives in the image. It is not written into the protocol JSON.
 

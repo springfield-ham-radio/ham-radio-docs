@@ -102,7 +102,16 @@ export default withMermaid(defineConfig({
             { text: 'Station log', link: '/guide/log' },
             { text: 'Channel library', link: '/guide/channels' },
             { text: 'Stations & antennas', link: '/guide/antennas' },
-            { text: 'Sniffer', link: '/guide/sniffer' },
+            {
+              text: 'Sniffer',
+              collapsed: false,
+              items: [
+                { text: 'Overview', link: '/guide/sniffer' },
+                { text: 'Local (this computer)', link: '/guide/sniffer-local' },
+                { text: 'Remote (SSH)', link: '/guide/sniffer-remote' },
+                { text: 'Windows virtual COM', link: '/guide/sniffer-windows-virtual-com' }
+              ]
+            },
             { text: 'License privileges', link: '/guide/license' }
           ]
         }

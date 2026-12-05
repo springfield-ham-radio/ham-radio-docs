@@ -1,35 +1,110 @@
 # Sniffer
 
-The sniffer sits between the computer and the radio so you can capture clone-protocol bytes. Use a **debug cable** toward the computer and a **programming cable** toward the radio.
+The [ham-radio-sniffer](https://github.com/springfield-ham-radio/ham-radio-sniffer) process sits between your computer and the radio so you can capture clone-protocol bytes. HamBench talks to it over HTTP, installs and updates the binary from the desktop app, and records traffic on the **Sniffer** tab.
 
-HamBench talks to a separate headless [ham-radio-sniffer](https://github.com/springfield-ham-radio/ham-radio-sniffer) process over HTTP. The desktop app can install, start, and stop that process on this computer or over SSH.
+Turn on the header **Sniffer** tab under **Preferences → Developer → Sniffer tab**. You do not need an open radio card to use it.
 
-## Connection
+## Local sniffer vs remote sniffer
 
-1. Open **Preferences → Sniffer**. Set **Host** (default `127.0.0.1`) and **Port** (default `3010`). **Install directory** defaults to `~/ham-radio-sniffer`; **Run command** defaults to `./ham-radio-sniffer`.
-2. Open **Radio → Sniffer**. **Computer port** is the debug cable; **Radio port** is the programming cable. Turn on **Bridge ports**.
-3. Traffic streams into the Traffic panel. **Save capture** writes JSON for offline review.
+HamBench splits setup into two places:
 
-**Preferences → Serial ports** can hide macOS system devices from these lists and can name a port so the selector shows that name. See [Read and write memory](/guide/radio).
+| | **Preferences → Sniffer** | **Sniffer** tab |
+| --- | --- | --- |
+| Role | Where the sniffer **program** runs: install path, version, HTTP port, or SSH host | **Capture** only: serial bridge, start/stop, traffic |
+| **This computer** | **Install directory**, **HTTP port**, **Install**, status, **Open process log** | **Radio port**, **Advanced serial settings**, **Start capture** / **Stop capture** |
+| **Another computer over SSH** | **Host**, **Port**, **Install directory**, **Start command**, **Install**, **Start on remote host** | **Computer port**, **Radio port**, **Baud rate**, **Bridge ports** |
 
-If the bridge is running and byte counts stay at 0, the selected serial device is not receiving. Each bridge write is logged with the destination port and the hex, including when the write finishes or is dropped. On the sniffer host, `SNIFFER_LOG_LEVEL=debug ./ham-radio-sniffer` also prints every chunk as hex.
+### When to use which
 
-You can start the sniffer yourself (`./ham-radio-sniffer`) and only set Host and Port.
+- **Local (This computer):** HamBench and the USB programming cable are on the same machine. HamBench can create a virtual app port on macOS/Linux; on Windows you install a virtual COM pair yourself. Details: [Local sniffer](/guide/sniffer-local).
+- **Remote (Another computer over SSH):** The programming cable is on another host (for example a Raspberry Pi in the shack) and HamBench runs on your laptop. You need a **second debug serial cable** from the HamBench computer to that host’s **Computer port**; no virtual COM ports on Windows. Details: [Remote sniffer](/guide/sniffer-remote).
 
-## Install, start, and stop
+## Preferences → Sniffer
 
-These controls are in **Preferences → Sniffer** and run only in the desktop app. Install copies one binary; Node is not required.
+Open **Preferences → Sniffer**. Only the packaged desktop app can **Install** and run version checks (the bundled sniffer binary is inside the app).
 
-1. **Install** copies the bundled sniffer binary into the install directory. Use it again to update.
-2. **Running** starts a detached process and waits until `/api/health` responds. If start fails, the error includes `sniffer.log` tails.
-3. An older install shows **Update available** when its version is behind the copy bundled in HamBench.
+### Sniffer runs on
 
-With **Control over SSH** off, commands run on this computer. Loopback binds `127.0.0.1`; any other host binds `0.0.0.0`.
+**Sniffer runs on** is a dropdown with two values:
 
-With **Control over SSH** on, the same commands run on **Host** (`192.168.1.10` or `pi@192.168.1.10`). SSH uses key or agent authentication only (`BatchMode=yes`). There is no tunnel; allow the listen port through the host firewall if needed.
+- **This computer** — **Install directory** (default `~/ham-radio-sniffer`) and **HTTP port** (default `3010`, loopback only for capture). There is no **Running** switch here; the **Sniffer** tab starts and stops the local process when you use **Start capture**.
+- **Another computer over SSH** — **Host** (for example `192.168.1.10` or `pi@192.168.1.10`), **Port** (sniffer HTTP listen port, default `3010`), **Install directory**, and **Start command** (default `./ham-radio-sniffer`). The **Sniffer** tab reaches the API at `http://<host>:<port>`. SSH install and start use key or agent authentication only (`BatchMode=yes`); there is no password prompt.
 
-Disconnect [CAT](/guide/cat) on a port before sniffing that same serial device.
+Switching back to **This computer** keeps remote host, port, and start command saved.
+
+### Install, status, and updates
+
+| Control | Meaning |
+| --- | --- |
+| **Install** | Copies the sniffer binary from the HamBench bundle into the install directory (local copy or `scp` to the SSH host). |
+| **Status** | **Host ready** / **Host not ready**, install badges, and **Running** / **Not running**. |
+| **Update available** | Installed version differs from the binary shipped with this HamBench build; run **Install**. |
+| **Sniffer update required for local capture** | Installed sniffer is below **0.1.1** (minimum for local capture). |
+| **Open process log** | Shown only for **This computer**; opens `sniffer.log` under the install directory. |
+| **Start on remote host** | Switch shown only for **Another computer over SSH**; starts or stops the sniffer on the remote host. |
+
+**Start capture** on the **Sniffer** tab (local mode) also copies the bundled binary when the install directory is writable and the copy on disk is **missing or older** than the app bundle. It does **not** replace a newer sniffer you installed by hand. **Install** always overwrites with the bundled copy.
+
+Remote SSH install picks a Linux binary from the bundle (`aarch64` or `x86_64` only). HamBench’s Windows and macOS installers include the Raspberry Pi binary for SSH deploy; the Linux x64 HamBench build is the one that bundles the `x86_64` Linux sniffer for SSH.
+
+When you quit HamBench after it spawned the local sniffer for capture, the app calls `POST /api/sniffer/stop`, then terminates the process if needed.
+
+## Sniffer tab (both modes)
+
+The top line reads like `Sniffer: this computer · v0.2.0 · Change in Preferences` (or the remote hostname). Badges show connection state, sniffer version, **Capturing**, and packet count.
+
+| Control | Local | Remote |
+| --- | --- | --- |
+| **Save capture** | Yes | Yes |
+| **Open capture file** | Reveals the auto log path in Finder/Explorer | Same if a log path is known |
+| **Open process log** | Local only | — |
+| **Traffic** | Packets and **BAUD** markers | Same |
+
+**Preferences → Serial ports** hides common macOS system devices from port lists on the Sniffer tab.
+
+Disconnect [live CAT](/guide/cat) on a serial port before using that same port for sniffing.
 
 ## Capture files
 
-Saved captures use kind `springfield-ham-radio-sniffer-capture` and include port metadata, coalesced UI frames, and a `log` array in the same `SEND` / `RECV` shape as Radio read/write logs. Prefer `log` when comparing a sniffer capture to a driver serial log.
+While capture runs in local mode, the sniffer writes JSON to `<install>/captures/sniffer-<timestamp>.json` (path shown by **Open capture file**).
+
+**Stop capture** (local) tears down the bridge and keeps that log. **Save capture** exports a separate file with kind `springfield-ham-radio-sniffer-capture`, coalesced `packets`, and a SerialLogger `log`. Prefer `log` when comparing to a HamBench Read/Write serial log.
+
+When the sniffer is **0.2.0 or newer**, captures may include a top-level `events` array with `type: "baud"` markers (not mixed into `SEND`/`RECV` entries). In **Save capture** output, baud markers may appear under `log.events`.
+
+## Baud changes during HamBench Read/Write (local only)
+
+Some radios switch baud during clone (for example Kenwood TH-D74 at 9600 then 57600). **Only in local capture**, when **HamBench’s own** Read/Write opens the app port ( **Sniffer virtual port** on macOS/Linux, or your Windows **App port**), HamBench calls `POST /api/sniffer/baud` on the sniffer **before** the driver changes rate on that port, and once after open at your chosen programming baud.
+
+- Requires sniffer **0.2.0 or newer**. An older install returns **404** from the baud API; the Sniffer tab shows **Sniffer baud follow may be unavailable** and prompts you to run **Install**. If the rate already matches, Read/Write at the programming baud may still succeed.
+- The **Traffic** list shows **BAUD** rows (for example `radio 9600 → 57600`). Bridge diagnostics may show `radio` and `computer` baud when they differ.
+- **Remote sniffing** does not follow baud changes. Third-party apps on the app port are not wired to the baud API.
+
+## Windows forwarding fix (sniffer 0.2.0+)
+
+Sniffer **0.2.0** fixes roughly **2 s per-chunk forwarding delays** on Windows virtual COM pairs (for example Eltima VSPD). Older sniffer builds could stall clone handshakes on Windows even when the pair worked. Use **0.2.0 or newer** on Windows for local capture.
+
+## Version requirements
+
+| Feature | Minimum sniffer |
+| --- | --- |
+| Local capture (virtual port / COM pair) | **0.1.1** |
+| Live baud follow during HamBench Read/Write | **0.2.0** |
+| Windows forwarding without multi-second stalls | **0.2.0** |
+
+## Troubleshooting (both modes)
+
+| Symptom | What to check |
+| --- | --- |
+| **Sniffer is not reachable** | Local: try **Start capture** again or **Open process log**. Remote: **Start on remote host** in Preferences, firewall on HTTP port, host reachable. |
+| Bridge up, **0** bytes | Wrong port, cable, or radio off. Status shows **Computer open**/**closed** and **Radio open**/**closed** and byte counts. |
+| **Save capture** disabled or empty | No traffic yet; run clone traffic first. |
+| Install fails on SSH host | Host must be **64-bit** Linux (`aarch64` or `x86_64`). Writable install directory; `ssh`/`scp` with keys. |
+
+On the sniffer host: `SNIFFER_LOG_LEVEL=debug ./ham-radio-sniffer` logs every chunk as hex.
+
+## See also
+
+- [Local sniffer (this computer)](/guide/sniffer-local)
+- [Remote sniffer (SSH)](/guide/sniffer-remote)
+- [Virtual COM ports on Windows](/guide/sniffer-windows-virtual-com)
