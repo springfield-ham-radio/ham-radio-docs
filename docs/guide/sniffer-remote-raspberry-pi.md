@@ -12,16 +12,9 @@ HamBench connects to the sniffer host over **SSH port 22** (not configurable in 
 | --- | --- |
 | Board | **64-bit** models only for HamBench **Install**: Pi 3B, 3B+, 3A+, 4, 400, 5, 500, Zero 2 W, Compute Module 3 / 3+ / 4 / 5. **Not supported:** Pi 1, Pi Zero / Zero W (32-bit), Pi 2B v1.1. |
 | OS | **64-bit Raspberry Pi OS** (Bookworm or newer). In Raspberry Pi Imager, choose the **64-bit** image, set your username (there is no default `pi` user anymore), and enable SSH if you like. |
-| Network | Pi and HamBench on a **trusted LAN** (home/shack Wi‑Fi or Ethernet). HamBench needs reachability to **SSH port 22** on the Pi and to sniffer **HTTP Port** **3010** (Preferences default). Do **not** forward port **3010** on your router—the remote sniffer API has no authentication and can open serial ports. |
+| Network | Pi and HamBench on a **trusted LAN** (home/shack Wi‑Fi or Ethernet). HamBench needs reachability using the **SSH port** sentence above and to sniffer **HTTP Port** **3010** (Preferences default). Do **not** forward port **3010** on your router—the remote sniffer API has no authentication and can open serial ports. |
 
-Confirm the OS is really 64-bit (do not rely on `uname -m` alone—on some Pis it still prints `aarch64` when users accidentally flashed 32-bit userland):
-
-```bash
-dpkg --print-architecture    # expect: arm64
-getconf LONG_BIT             # expect: 64
-```
-
-HamBench’s own **Install** check uses only `uname -m` on the Pi; if that ever disagrees with `dpkg --print-architecture`, fix the OS image before **Install**.
+Confirm **64-bit userland** on the Pi after SSH works (`uname -m` alone is not enough on every board). HamBench **Install** checks only `uname -m`; if it disagrees with `dpkg --print-architecture`, reflash the **64-bit** image before **Install**.
 
 ### HamBench computer
 
@@ -40,9 +33,9 @@ The sniffer **bridges** **Computer port** and **Radio port** while **Bridge port
 
 | Link type | How to wire |
 | --- | --- |
-| **USB‑TTL adapters** (FTDI, CP2102, etc.) | Crossover: **TX → RX**, **RX → TX**, **GND → GND** between the HamBench adapter and the Pi adapter. Do not tie 5 V to the Pi. |
+| **USB‑TTL adapters** (FTDI, CP2102, etc.) on both ends | Crossover: **TX → RX**, **RX → TX**, **GND → GND** between the two adapters. Set both adapters to the **same logic level** (**3.3 V** is the safe default). **Do not** connect **VCC / 5 V** pins between adapters. **Never** pair a TTL adapter on one end with an **RS‑232** USB adapter on the other. |
 | **RS‑232 USB adapters** on both ends | Use a **null‑modem** cable or adapter between the two RS‑232 ports (same crossover idea). |
-| **Pi GPIO UART** (optional) | Use a **3.3 V** USB‑TTL adapter only. Raspberry Pi documentation states: *“All UARTs operate at 3.3 V; connecting to 5 V systems causes damage. For 5 V systems, use a level-shifter or a USB-to-3.3 V serial adaptor.”* Never connect RS‑232 levels or 5 V TTL to GPIO pins. |
+| **Pi GPIO UART** (optional) | **3.3 V** USB‑TTL only. Adapter **TX → GPIO15 (pin 10)**, **RX → GPIO14 (pin 8)**, **GND → pin 6**. Raspberry Pi documentation states: *“All UARTs operate at 3.3 V; connecting to 5 V systems causes damage. For 5 V systems, use a level-shifter or a USB-to-3.3 V serial adaptor.”* Never connect RS‑232 levels or 5 V TTL to GPIO. |
 
 This guide assumes **two USB cables on the Pi** (programming + debug) because that avoids GPIO/console conflicts. For GPIO UART, see [Disable the Pi serial console](#disable-the-pi-serial-console-gpio-uart-only).
 
@@ -72,32 +65,9 @@ flowchart LR
   PROG --- R
 ```
 
-## HamBench settings (Preferences → Sniffer)
-
-Enable the header **Sniffer** tab under **Preferences → Developer → Sniffer tab** if it is not already on.
-
-Set these **before** **Install**:
-
-| Field | Example | Notes |
-| --- | --- | --- |
-| **Sniffer runs on** | **Another computer over SSH** | Dropdown label in the app. |
-| **Host** | `kf5ufj@192.168.1.50` | Username from Imager plus IP or hostname. Placeholder: `192.168.1.10`. |
-| **Port** | `3010` | Sniffer **HTTP** API only (default `3010`), not SSH. |
-| **Install directory** | `~/ham-radio-sniffer` | On the Pi, expands to `/home/<user>/ham-radio-sniffer`. |
-| **Start command** | `./ham-radio-sniffer` | Default. |
-
-Then:
-
-1. Click **Install** once when status shows the directory is ready and the binary is missing or outdated. Wait for **Host ready** when checks pass.
-2. Turn **Start on remote host** **on**. Confirm **Running** and *Sniffer is running on the remote host. The Sniffer tab bridges through the HTTP API.*
-
-Each **Start on remote host** **on** truncates `~/ham-radio-sniffer/sniffer.log` on the Pi. Copy or read that file before restarting if you need the previous log.
-
-The remote start script exports `HOST=0.0.0.0` and `PORT=3010` (default bind), appends process output to `sniffer.log`, and health-checks `http://127.0.0.1:3010/api/health`.
-
 ## Pi OS first steps
 
-1. Boot **64-bit** Raspberry Pi OS and sign in as the user you chose in Imager (use that name in **Host**).
+1. Boot **64-bit** Raspberry Pi OS and sign in as the user you chose in Imager.
 2. Update packages:
 
 ```bash
@@ -112,7 +82,7 @@ sudo apt install -y curl
 
 ## Enable SSH and key login
 
-HamBench runs **`ssh`** and **`scp`** with **`BatchMode=yes`** (no password prompts). Use a key HamBench will actually pick up: the default path, an **ssh-agent**, or **`~/.ssh/config`**.
+HamBench runs **`ssh`** and **`scp`** with **`BatchMode=yes`** (no password prompts). Use a key HamBench will pick up: default `~/.ssh/id_ed25519`, **`ssh-agent`**, or **`~/.ssh/config`** that matches the **same host string** you type in HamBench (see below).
 
 On the **Pi**:
 
@@ -122,57 +92,86 @@ sudo systemctl enable --now ssh
 
 ### macOS / Linux — default key file
 
+Skip `ssh-keygen` if `~/.ssh/id_ed25519` already exists (do not overwrite an existing key).
+
 ```bash
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-ssh-copy-id kf5ufj@192.168.1.50
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 ```
 
-Use an **empty passphrase** so non-interactive `BatchMode` works, or load your key in **`ssh-agent`** (`ssh-add`) if you use a passphrase.
-
-Confirm (same defaults HamBench uses):
+Press **Enter** twice at the passphrase prompts for an **empty passphrase** (required for `BatchMode` unless you use **`ssh-agent`** with `ssh-add`).
 
 ```bash
-ssh -o BatchMode=yes kf5ufj@192.168.1.50 uname -m
-dpkg --print-architecture
+ssh-copy-id <username>@192.168.1.50
+```
+
+Confirm on the **Pi** (same path HamBench uses):
+
+```bash
+ssh -o BatchMode=yes <username>@192.168.1.50 "uname -m; dpkg --print-architecture"
 ```
 
 Expect `aarch64` and `arm64`.
 
 ### Alternative — existing key via `~/.ssh/config`
 
+**Host** in HamBench must stay a **real address** (`<username>@192.168.1.50` or `<username>@raspberrypi.local`) because the app also builds the sniffer **HTTP** URL from that field. An SSH config **alias** alone (for example `Host pi-sniffer`) breaks the Sniffer tab unless that name resolves on your LAN.
+
+Match the **IP or hostname** you put in HamBench:
+
 ```sshconfig
-Host pi-sniffer
-  HostName 192.168.1.50
-  User kf5ufj
-  IdentityFile ~/.ssh/id_ed25519
-  BatchMode yes
+Host 192.168.1.50
+  User <username>
+  IdentityFile ~/.ssh/<your-existing-key>
 ```
 
-Set **Host** in HamBench to `pi-sniffer` or keep `kf5ufj@192.168.1.50` with the default `~/.ssh/id_ed25519`.
+Keep **Host** in Preferences as `<username>@192.168.1.50`.
 
 ### Windows (PowerShell)
 
-Install the **OpenSSH Client** optional feature, then:
+Install the **OpenSSH Client** optional feature. Skip `ssh-keygen` if `%USERPROFILE%\.ssh\id_ed25519` already exists.
 
 ```powershell
-ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519" -N '""'
-type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh kf5ufj@192.168.1.50 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
-ssh -o BatchMode=yes kf5ufj@192.168.1.50 "uname -m; dpkg --print-architecture"
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519"
+```
+
+Press **Enter** twice for an empty passphrase at the prompts.
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <username>@192.168.1.50 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+ssh -o BatchMode=yes <username>@192.168.1.50 "uname -m; dpkg --print-architecture"
 ```
 
 (`ssh-copy-id` is not included in Windows OpenSSH.)
+
+## HamBench settings (Preferences → Sniffer)
+
+Enable the header **Sniffer** tab under **Preferences → Developer → Sniffer tab** if it is not already on.
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| **Sniffer runs on** | **Another computer over SSH** | Dropdown label in the app. |
+| **Host** | `<username>@192.168.1.50` | Username from Imager plus IP or LAN hostname. Must be reachable for **HTTP** as well as SSH—not an SSH-config alias only. Placeholder in UI: `192.168.1.10`. |
+| **Port** | `3010` | Sniffer **HTTP** API only (default `3010`), not SSH. |
+| **Install directory** | `~/ham-radio-sniffer` | On the Pi, expands to `/home/<username>/ham-radio-sniffer`. |
+| **Start command** | `./ham-radio-sniffer` | Default. |
+
+Save these values before **Install** below.
 
 ## Install `ham-radio-sniffer` on the Pi
 
 ### Option A — HamBench **Install** (recommended)
 
-With the Preferences above saved, click **Install**. HamBench runs `uname -m` on the Pi, uploads bundled **`ham-radio-sniffer-linux-aarch64`**, and saves:
+With SSH keys working and the settings above saved, click **Install** once when status shows the directory is ready and the binary is missing or outdated. HamBench runs `uname -m` on the Pi, uploads bundled **`ham-radio-sniffer-linux-aarch64`**, and saves:
 
 ```text
 ~/ham-radio-sniffer/ham-radio-sniffer
 ```
 
-(chmod `+x`). **Start command** `./ham-radio-sniffer` runs that file.
+(chmod `+x`). Wait for **Host ready**, then turn **Start on remote host** **on**. Confirm **Running** and *Sniffer is running on the remote host. The Sniffer tab bridges through the HTTP API.*
+
+Each **Start on remote host** **on** truncates `~/ham-radio-sniffer/sniffer.log` on the Pi. Copy or read that file before restarting if you need the previous log.
+
+The remote start script exports `HOST=0.0.0.0` and `PORT=3010` (default bind), appends process output to `sniffer.log`, and health-checks `http://127.0.0.1:3010/api/health`.
 
 ### Option B — Build on the Pi
 
@@ -247,15 +246,16 @@ curl -s http://127.0.0.1:3010/api/ports | python3 -m json.tool
 
 Skip this when both ports are USB adapters.
 
-Use **Interface Options → Serial Port** in `sudo raspi-config`: answer **No** to login shell over serial, **Yes** to serial hardware ([Raspberry Pi serial port](https://www.raspberrypi.com/documentation/computers/configuration.html#serial-port)). For UART pin assignments and Pi 5’s debug header, see [Configure UARTs](https://www.raspberrypi.com/documentation/computers/configuration.html#uarts).
+Use **Interface Options → Serial Port** in `sudo raspi-config`: answer **No** to login shell over serial, **Yes** to serial hardware ([Raspberry Pi serial port](https://www.raspberrypi.com/documentation/computers/configuration.html#serial-port)). For UART details, see [Configure UARTs](https://www.raspberrypi.com/documentation/computers/configuration.html#uarts).
 
 | Model | Typical **Computer port** path |
 | --- | --- |
-| Pi 3 / 4 (GPIO header) | `/dev/serial0` → often `ttyS0` (mini UART) after console disabled |
-| Pi 5 (3-pin **UART** debug header) | `/dev/serial0` → `ttyAMA10` by default |
+| Pi 3 / 4 (GPIO 14/15) | `/dev/serial0` → `ttyS0` (mini UART; primary UART on the header) |
+| Pi 5 (3-pin **UART** debug header) | `/dev/serial0` → `ttyAMA10` |
+| Pi 5 (GPIO 14/15 with `uart0-pi5` overlay) | `/dev/ttyAMA0` |
 | USB debug adapter on Pi | `/dev/ttyUSB0` or similar in the Sniffer tab list |
 
-GPIO UART does not appear under `/dev/serial/by-id/`. Use **`/dev/serial0`** in **Manual computer path** if needed, then confirm with `--list-ports`. Reboot after raspi-config changes.
+GPIO UART does not appear under `/dev/serial/by-id/`. Use **`/dev/serial0`** (or `ttyAMA0` on Pi 5 GPIO) in **Manual computer path** if needed, then confirm with `--list-ports`. Reboot after raspi-config changes.
 
 ## Sniffer tab — first capture
 
@@ -283,7 +283,7 @@ When finished:
 | --- | --- |
 | Capture JSON | `~/ham-radio-sniffer/radio-sniffer-<UTC-timestamp>.json` on the **Pi** when **Bridge ports** turns **off** |
 | Process log | `~/ham-radio-sniffer/sniffer.log` (truncated each remote start) |
-| Copy to laptop | **Save capture**, or from macOS/Linux: `scp 'kf5ufj@192.168.1.50:~/ham-radio-sniffer/radio-sniffer-*.json' .` Use PowerShell/WSL on Windows—the quoted glob works in bash, not in `cmd.exe`. |
+| Copy to laptop | **Save capture**, or from macOS/Linux: `scp '<username>@192.168.1.50:~/ham-radio-sniffer/radio-sniffer-*.json' .` Use PowerShell/WSL on Windows—the quoted glob works in bash, not in `cmd.exe`. |
 
 **Open capture file** reveals paths on the **laptop** only; use **Save capture** or `scp` for Pi files.
 
@@ -291,7 +291,7 @@ When finished:
 
 | Symptom | What to check |
 | --- | --- |
-| **Host not ready** | `ssh -o BatchMode=yes user@host`; `dpkg --print-architecture` → `arm64`; writable `~/ham-radio-sniffer`. |
+| **Host not ready** | `ssh -o BatchMode=yes <username>@<host> "uname -m; dpkg --print-architecture"` → `aarch64` / `arm64`; writable `~/ham-radio-sniffer`. |
 | `This app does not include a Linux … sniffer binary …` | Install from an **official** HamBench release, or build on the Pi (Option B). |
 | `Unsupported sniffer host architecture: …` | 64-bit Pi OS on a supported board; not Pi Zero W 32-bit. |
 | **Sniffer is not reachable** | **Start on remote host** on; `curl -s http://<pi-ip>:3010/api/health` from laptop; Pi firewall allows **3010/tcp** on the LAN only. |

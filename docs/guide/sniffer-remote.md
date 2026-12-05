@@ -50,7 +50,7 @@ Traffic between HamBench and the sniffer uses **HTTP** to `http://<host>:<port>`
 | Sniffer host OS | **64-bit Linux** only for **Install** (`aarch64` / `arm64` or `x86_64` / `amd64`). 32-bit Raspberry Pi OS is not supported for bundled install. |
 | HamBench computer | **`ssh`** and **`scp`** on your PATH; public-key or agent auth only (`BatchMode=yes`). Include `user@` in **Host** when needed. On Windows, enable the **OpenSSH Client** optional feature if install/upload commands fail. |
 | Remote tools | `bash`, and `curl` or `python3` for start health checks on the host. |
-| Network | **Trusted LAN** only: TCP from the HamBench machine to sniffer **Port** (default **3010**) and to **SSH port 22**. Remote start binds the sniffer HTTP listener on `0.0.0.0` by default—do not forward **3010** on your router (the API is unauthenticated). |
+| Network | **Trusted LAN** only: TCP from the HamBench machine to sniffer **Port** (default **3010**) and to the **SSH port** described above. Remote start binds the sniffer HTTP listener on `0.0.0.0` by default—do not forward **3010** on your router (the API is unauthenticated). |
 | HamBench desktop | **Install**, **Start on remote host**, and version checks require the packaged app. |
 
 HamBench’s **Install** uploads the Linux binary that matches `uname -m` on the SSH host (`ham-radio-sniffer-linux-aarch64` or `ham-radio-sniffer-linux-x64` in the app bundle, installed as `ham-radio-sniffer` on the remote). **Official HamBench releases** include the **linux-aarch64** sniffer for Raspberry Pi deploy on every platform; the Linux x64 installer also bundles **linux-x64** for **x86_64** Linux remotes.
