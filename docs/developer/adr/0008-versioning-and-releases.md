@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-10-10
 
+**Later decision.** As of PR [springfield-ham-radio/ham-radio-ui#286](https://github.com/springfield-ham-radio/ham-radio-ui/pull/286), ham-radio-ui releases with [release-please](https://github.com/googleapis/release-please): a standing release PR, a draft GitHub release when that PR merges, then CI builds and publishes the installers. ham-radio-ui no longer uses semantic-release and has no `beta` branch. [ADR 0016](./0016-user-facing-release-notes.md) adds user-facing release notes. The other repositories in this record are unchanged.
+
 ## Context
 
 About a dozen repositories share libraries, the desktop app, radio modules, and docs. Hand-edited versions and changelogs diverge quickly. Branch protection on `main` blocks pushes from the default `GITHUB_TOKEN` during semantic-release.
