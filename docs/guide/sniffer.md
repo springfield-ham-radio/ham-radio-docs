@@ -45,7 +45,7 @@ Switching back to **This computer** keeps remote host, port, and start command s
 
 **Start capture** on the **Sniffer** tab (local mode) also copies the bundled binary when the install directory is writable and the copy on disk is **missing or older** than the app bundle. It does **not** replace a newer sniffer you installed by hand. **Install** always overwrites with the bundled copy.
 
-Remote SSH install picks a Linux binary from the bundle (`aarch64` or `x86_64` only). HamBench’s Windows and macOS installers include the Raspberry Pi binary for SSH deploy; the Linux x64 HamBench build is the one that bundles the `x86_64` Linux sniffer for SSH.
+Remote SSH install picks a Linux binary from the bundle (`aarch64` or `x86_64` only). **Official HamBench releases** include **`ham-radio-sniffer-linux-aarch64`** for Raspberry Pi deploy on every platform; the Linux x64 installer also bundles **`ham-radio-sniffer-linux-x64`** for **x86_64** Linux remotes.
 
 When you quit HamBench after it spawned the local sniffer for capture, the app calls `POST /api/sniffer/stop`, then terminates the process if needed.
 
@@ -109,4 +109,5 @@ On the sniffer host: `SNIFFER_LOG_LEVEL=debug ./ham-radio-sniffer` logs every ch
 
 - [Local sniffer (this computer)](/guide/sniffer-local)
 - [Remote sniffer (SSH)](/guide/sniffer-remote)
+- [Raspberry Pi remote sniffer example](/guide/sniffer-remote-raspberry-pi)
 - [Virtual COM ports on Windows](/guide/sniffer-windows-virtual-com)

@@ -4,6 +4,10 @@ Use **Preferences → Sniffer → Sniffer runs on: Another computer over SSH** w
 
 Overview and shared fields: [Sniffer](/guide/sniffer).
 
+HamBench connects to the sniffer host over **SSH port 22** (not configurable in the app today; a future release will add an SSH port setting).
+
+**Worked example:** [Raspberry Pi remote sniffer](/guide/sniffer-remote-raspberry-pi) — 64-bit Pi OS, SSH keys, **Install**, USB debug cable, first capture, and log paths.
+
 ## Cables and topology
 
 Remote sniffing does **not** use Windows virtual COM ports. You need **two serial links**:
@@ -44,13 +48,12 @@ Traffic between HamBench and the sniffer uses **HTTP** to `http://<host>:<port>`
 | Requirement | Detail |
 | --- | --- |
 | Sniffer host OS | **64-bit Linux** only for **Install** (`aarch64` / `arm64` or `x86_64` / `amd64`). 32-bit Raspberry Pi OS is not supported for bundled install. |
-| SSH | Port **22** (not configurable in Preferences); public-key or agent auth only (`BatchMode=yes`). Include `user@` in **Host** when needed. |
-| HamBench computer | **`ssh`** and **`scp`** on your PATH. On Windows, enable the **OpenSSH Client** optional feature if install/upload commands fail. |
+| HamBench computer | **`ssh`** and **`scp`** on your PATH; public-key or agent auth only (`BatchMode=yes`). Include `user@` in **Host** when needed. On Windows, enable the **OpenSSH Client** optional feature if install/upload commands fail. |
 | Remote tools | `bash`, and `curl` or `python3` for start health checks on the host. |
-| Network | TCP to sniffer **Port** (default **3010**) from the HamBench machine; remote start binds `0.0.0.0` on non-loopback hosts. |
+| Network | **Trusted LAN** only: TCP from the HamBench machine to sniffer **Port** (default **3010**) and to the **SSH port** described above. Remote start binds the sniffer HTTP listener on `0.0.0.0` by default—do not forward **3010** on your router (the API is unauthenticated). |
 | HamBench desktop | **Install**, **Start on remote host**, and version checks require the packaged app. |
 
-HamBench’s **Install** uploads the Linux binary that matches `uname -m` on the SSH host. The Windows and macOS HamBench installers bundle the **linux-aarch64** sniffer for SSH deploy only; install to **x86_64** Linux remote hosts works from the **Linux x64** HamBench build, which bundles **linux-x86_64**.
+HamBench’s **Install** uploads the Linux binary that matches `uname -m` on the SSH host (`ham-radio-sniffer-linux-aarch64` or `ham-radio-sniffer-linux-x64` in the app bundle, installed as `ham-radio-sniffer` on the remote). **Official HamBench releases** include the **linux-aarch64** sniffer for Raspberry Pi deploy on every platform; the Linux x64 installer also bundles **linux-x64** for **x86_64** Linux remotes.
 
 ## Preferences → Sniffer (remote)
 
@@ -111,7 +114,7 @@ Turn **Bridge ports** **off** to flush the capture log **before** you turn **Sta
 | **Sniffer is not reachable** | **Start on remote host**, firewall on port **3010**, correct **Host**/**Port** in Preferences. |
 | **Bridge ports** disabled | Select both ports; wait until **Connected** and sniffer version badge appear. |
 | `Unsupported sniffer host architecture: …` | Remote CPU must be **aarch64** or **x86_64**. Use 64-bit Pi OS or amd64 Linux. |
-| `This app does not include a Linux … sniffer binary …` | Your HamBench build lacks that architecture (Windows/macOS builds ship **linux-aarch64** only). Install from Linux x64 HamBench for **x86_64** remotes, or use an aarch64 remote host. |
+| `This app does not include a Linux … sniffer binary …` | Use an **official** HamBench release (bundles **linux-aarch64** for Pi and **linux-x64** on the Linux x64 build), or build/copy the matching binary onto the remote host manually. |
 | `Neither curl nor python3 is available to check …` | Install `curl` or `python3` on the sniffer host for start health checks. |
 | Upload / `scp` failed | Confirm **OpenSSH Client** on Windows; same SSH keys as **Install**; writable **Install directory**. |
 | Start fails | Remote `sniffer.log` tail is included in error text when start script fails. |
