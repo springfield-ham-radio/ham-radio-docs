@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-10-16
 
+**Later decision.** [ADR 0015](./0015-beta-channel-in-module-catalog.md) adds a public beta catalog (`catalog-beta.json`). Local beta zips in this record stay as the private path. The "no beta catalog" rule below is superseded by that record.
+
 ## Context
 
 [ADR 0009](./0009-per-radio-modules.md) ships one installable zip per radio. The stable catalog on GitHub Pages lists only release assets whose version is strict `major.minor.patch`; catalog sync skips drafts and prereleases. There is no beta catalog.

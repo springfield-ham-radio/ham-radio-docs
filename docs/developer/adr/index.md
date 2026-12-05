@@ -18,6 +18,7 @@ Decisions that change a layer, a runtime, or a public contract live here. Each r
 | [ADR 0012](./0012-community-drivers.md) | Accepted | Community drivers: catalog review, labels, DCO |
 | [ADR 0013](./0013-memory-map-special-channels.md) | Proposed | Memory-map `channelBindings.specials` for trailing scan edges and Pri |
 | [ADR 0014](./0014-protocol-framing-firmware-gate.md) | Accepted | Protocol framing and firmware gate |
+| [ADR 0015](./0015-beta-channel-in-module-catalog.md) | Accepted | Beta channel in the module catalog |
 
 ## Repository ADRs
 

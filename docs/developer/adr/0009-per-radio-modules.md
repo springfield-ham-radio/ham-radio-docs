@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-10-13
 
+**Later decision.** [ADR 0015](./0015-beta-channel-in-module-catalog.md) adds a second catalog document, `catalog-beta.json`, for prerelease (`x.y.z-beta.n`) drivers. The stable catalog, schema version 3, and the stable sync rules in this record are unchanged.
+
 The author and operator pages named under Consequences now describe per-radio zips and catalog schema version 3. This record is unchanged as the decision.
 
 ## Context
