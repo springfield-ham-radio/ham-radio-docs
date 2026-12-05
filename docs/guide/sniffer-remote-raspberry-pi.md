@@ -2,7 +2,7 @@
 
 This walkthrough sets up **remote sniffing** with HamBench on a laptop or desktop and **ham-radio-sniffer** on a **64-bit Raspberry Pi**. It follows the same topology as [Remote sniffer (SSH)](/guide/sniffer-remote): the Pi owns the programming cable and the debug cable; HamBench talks to the sniffer over **HTTP** and **SSH**; clone traffic crosses a **real serial debug cable**, not a virtual COM pair.
 
-HamBench connects to the sniffer host over **SSH port 22** (not configurable in the app today; a future release will add an SSH port setting).
+HamBench connects to the sniffer host over **SSH** using **SSH port** in Preferences (default **22**, **1–65535**) for every `ssh` and `scp` call.
 
 ## What you need
 
@@ -12,7 +12,7 @@ HamBench connects to the sniffer host over **SSH port 22** (not configurable in 
 | --- | --- |
 | Board | **64-bit** models only for HamBench **Install**: Pi 3B, 3B+, 3A+, 4, 400, 5, 500, Zero 2 W, Compute Module 3 / 3+ / 4 / 5. **Not supported:** Pi 1, Pi Zero / Zero W (32-bit), Pi 2B v1.1. |
 | OS | **64-bit Raspberry Pi OS** (Bookworm or newer). In Raspberry Pi Imager, choose the **64-bit** image, set your username (there is no default `pi` user anymore), and enable SSH if you like. |
-| Network | Pi and HamBench on a **trusted LAN** (home/shack Wi‑Fi or Ethernet). HamBench needs reachability using the **SSH port** sentence above and to sniffer **HTTP Port** **3010** (Preferences default). Do **not** forward port **3010** on your router—the remote sniffer API has no authentication and can open serial ports. |
+| Network | Pi and HamBench on a **trusted LAN** (home/shack Wi‑Fi or Ethernet). HamBench needs reachability to the configured **SSH port** (default **22**) and to sniffer **HTTP Port** **3010** (Preferences default). Do **not** forward port **3010** on your router—the remote sniffer API has no authentication and can open serial ports. |
 
 Confirm **64-bit userland** on the Pi after SSH works (`uname -m` alone is not enough on every board). HamBench **Install** checks only `uname -m`; if it disagrees with `dpkg --print-architecture`, reflash the **64-bit** image before **Install**.
 
@@ -152,6 +152,7 @@ Enable the header **Sniffer** tab under **Preferences → Developer → Sniffer 
 | **Sniffer runs on** | **Another computer over SSH** | Dropdown label in the app. |
 | **Host** | `<username>@192.168.1.50` | Username from Imager plus IP or LAN hostname. Must be reachable for **HTTP** as well as SSH—not an SSH-config alias only. Placeholder in UI: `192.168.1.10`. |
 | **Port** | `3010` | Sniffer **HTTP** API only (default `3010`), not SSH. |
+| **SSH port** | `22` | Pi `sshd` port; used for every `ssh`/`scp` from HamBench. |
 | **Install directory** | `~/ham-radio-sniffer` | On the Pi, expands to `/home/<username>/ham-radio-sniffer`. |
 | **Start command** | `./ham-radio-sniffer` | Default. |
 
@@ -275,7 +276,7 @@ When finished:
 
 1. **Save capture** on the HamBench computer.
 2. Turn **Bridge ports** **off** to flush `radio-sniffer-*.json` on the Pi.
-3. Turn **Start on remote host** **off** only after step 2 ([Capture log on the remote host](/guide/sniffer-remote#capture-log-on-the-remote-host)).
+3. Turn **Start on remote host** **off** only after step 2 ([Capture log on the remote host](/guide/sniffer-remote#capture-log-on-the-remote-host)). If another program holds HTTP port **3010**, HamBench reports *Another process holds the sniffer HTTP port; free it or change the port in Preferences.* and does not kill it.
 
 ## Where the capture log lands
 
@@ -285,7 +286,7 @@ When finished:
 | Process log | `~/ham-radio-sniffer/sniffer.log` (truncated each remote start) |
 | Copy to laptop | **Save capture**, or from macOS/Linux: `scp '<username>@192.168.1.50:~/ham-radio-sniffer/radio-sniffer-*.json' .` Use PowerShell/WSL on Windows—the quoted glob works in bash, not in `cmd.exe`. |
 
-**Open capture file** reveals paths on the **laptop** only; use **Save capture** or `scp` for Pi files.
+After **Bridge ports** is **off**, **Open capture file** copies the Pi log over SSH into the app data folder and reveals it on the laptop (disabled while the bridge runs). Captures over **50 MiB** show *Capture is too large.*; use **Save capture** or `scp`.
 
 ## Troubleshooting (Raspberry Pi)
 
