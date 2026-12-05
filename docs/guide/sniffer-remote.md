@@ -4,7 +4,7 @@ Use **Preferences → Sniffer → Sniffer runs on: Another computer over SSH** w
 
 Overview and shared fields: [Sniffer](/guide/sniffer).
 
-HamBench connects to the sniffer host over **SSH port 22** (not configurable in the app today; a future release will add an SSH port setting).
+HamBench connects to the sniffer host over **SSH** using **SSH port** in Preferences (default **22**, **1–65535**) for every `ssh` and `scp` call.
 
 **Worked example:** [Raspberry Pi remote sniffer](/guide/sniffer-remote-raspberry-pi) — 64-bit Pi OS, SSH keys, **Install**, USB debug cable, first capture, and log paths.
 
@@ -50,7 +50,7 @@ Traffic between HamBench and the sniffer uses **HTTP** to `http://<host>:<port>`
 | Sniffer host OS | **64-bit Linux** only for **Install** (`aarch64` / `arm64` or `x86_64` / `amd64`). 32-bit Raspberry Pi OS is not supported for bundled install. |
 | HamBench computer | **`ssh`** and **`scp`** on your PATH; public-key or agent auth only (`BatchMode=yes`). Include `user@` in **Host** when needed. On Windows, enable the **OpenSSH Client** optional feature if install/upload commands fail. |
 | Remote tools | `bash`, and `curl` or `python3` for start health checks on the host. |
-| Network | **Trusted LAN** only: TCP from the HamBench machine to sniffer **Port** (default **3010**) and to the **SSH port** described above. Remote start binds the sniffer HTTP listener on `0.0.0.0` by default—do not forward **3010** on your router (the API is unauthenticated). |
+| Network | **Trusted LAN** only: TCP from the HamBench machine to sniffer **Port** (default **3010**) and to the configured **SSH port** (default **22**). Remote start binds the sniffer HTTP listener on `0.0.0.0` by default—do not forward **3010** on your router (the API is unauthenticated). |
 | HamBench desktop | **Install**, **Start on remote host**, and version checks require the packaged app. |
 
 HamBench’s **Install** uploads the Linux binary that matches `uname -m` on the SSH host (`ham-radio-sniffer-linux-aarch64` or `ham-radio-sniffer-linux-x64` in the app bundle, installed as `ham-radio-sniffer` on the remote). **Official HamBench releases** include the **linux-aarch64** sniffer for Raspberry Pi deploy on every platform; the Linux x64 installer also bundles **linux-x64** for **x86_64** Linux remotes.
@@ -60,10 +60,11 @@ HamBench’s **Install** uploads the Linux binary that matches `uname -m` on the
 1. Set **Sniffer runs on** to **Another computer over SSH**.
 2. **Host** — IP or name; use `pi@192.168.1.10` if SSH needs a username.
 3. **Port** — HTTP listen port for the sniffer API (default `3010`), not the SSH port.
-4. **Install directory** — default `~/ham-radio-sniffer` on the remote host.
-5. **Start command** — default `./ham-radio-sniffer`.
-6. Click **Install** when status shows the directory is ready but the binary is missing or outdated.
-7. Turn **Start on remote host** **on** when install checks pass and you are ready. Turn it **off** to stop the remote process.
+4. **SSH port** — SSH daemon port on the sniffer host (default `22`).
+5. **Install directory** — default `~/ham-radio-sniffer` on the remote host.
+6. **Start command** — default `./ham-radio-sniffer`.
+7. Click **Install** when status shows the directory is ready but the binary is missing or outdated.
+8. Turn **Start on remote host** **on** when install checks pass and you are ready. Turn it **off** to stop the remote sniffer (only processes tied to the **Install directory**). If another program holds the HTTP **Port**, status reports *Another process holds the sniffer HTTP port; free it or change the port in Preferences.* and leaves that process running.
 
 Status summaries include *Sniffer is running on the remote host. The Sniffer tab bridges through the HTTP API.* when the process is up.
 
@@ -93,9 +94,9 @@ Turning **Bridge ports** **on** starts the bridge with `POST /api/sniffer/start`
 - **Directory:** the remote **Install directory** (default `~/ham-radio-sniffer`), because the start script runs `cd` there before `./ham-radio-sniffer`.
 - **When:** the file is written when you turn **Bridge ports** **off**, not continuously during capture.
 
-The API may still report `logFile` in status while the bridge runs. **Open capture file** on the HamBench computer tries to reveal that path **locally**, so it cannot open the file on the SSH host. Use **Save capture** for a copy on your laptop, or fetch the file with `scp` (for example `scp pi@192.168.1.10:~/ham-radio-sniffer/radio-sniffer-*.json .`).
+The API may report `logFile` in status while the bridge runs; **Open capture file** stays disabled until **Bridge ports** is **off** and the file is written. Then it copies the JSON over SSH into the app data folder and reveals the local copy. Captures over **50 MiB** return *Capture is too large.*—use **Save capture** or `scp` (for example `scp pi@192.168.1.10:~/ham-radio-sniffer/radio-sniffer-*.json .`).
 
-Turn **Bridge ports** **off** to flush the capture log **before** you turn **Start on remote host** **off** in Preferences. The remote stop script sends `SIGTERM` and then immediately runs `fuser -k` on the HTTP port, which can kill the sniffer before the bridge finishes writing the log if capture is still running.
+Turn **Bridge ports** **off** to flush the capture log **before** you turn **Start on remote host** **off** in Preferences, or stop may interrupt the bridge while the log is still open.
 
 ## Typical workflow
 
