@@ -32,6 +32,8 @@ Authoritative operator and field reference: [Protocol DSL](/developer/protocols/
 
 **Error cleanup (not a step type).** Optional per-operation `onError` exchange lists run after failure or cancel; see [ADR 0011](./0011-protocol-onerror.md).
 
+**Framing and firmware gate (config-level).** Framing and the firmware gate are config-level; see [ADR 0014](./0014-protocol-framing-firmware-gate.md).
+
 ## Options considered
 
 **Text grammar or per-radio driver code.** Rejected. Every new radio would fork serial logic instead of editing JSON.
