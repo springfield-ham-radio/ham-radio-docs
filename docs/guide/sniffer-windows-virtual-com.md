@@ -25,14 +25,14 @@ Windows loads kernel-mode serial drivers only when their signature meets current
 
 | Option | Cost / licence | Driver signing | Secure Boot on | Windows 11 | Create COM10⇔COM11 |
 | --- | --- | --- | --- | --- | --- |
-| [com0com](https://com0com.sourceforge.net/) 3.0.0.0 (standard) | Free, open source (GPL) | Test-signed (per project README) | **Failed in our testing** (Code 52) | Not listed; last release 2012 | In **setupc** (com0com Setup): `install PortName=COM10 PortName=COM11` |
+| [com0com](https://com0com.sourceforge.net/) 3.0.0.0 (standard) | Free, open source (GPL) | Test-signed (per project README) | **Failed in our testing** (Code 52) | Not listed; last release 2012 | From com0com’s **Setup Command Prompt**, run `setupc`: `install PortName=COM10 PortName=COM11` |
 | com0com 3.0.0.0 “signed” zip (2017) | Free (GPL) | Cross-signed by CyberCircuits; **not** Microsoft WHQL | Publisher documents failure on Windows 10 1607+ unless Secure Boot is off; **not tested by us** | Publisher tested Win7/8 only | Same `setupc` command |
-| [Eltima VSPD](https://www.virtual-serial-port.org/) Standard | **$89.95** one-time (vendor listing “starts from $89.95”); 14-day full trial | Vendor: drivers digitally signed | **Worked in our testing** | Yes (vendor: Win 7–11, ARM) | Open **Pair** → **Add pair** / create pair with `COM10` and `COM11` → **Create** |
-| [HHD Free Virtual Serial Ports](https://freevirtualserialports.com/) | Free (non-commercial only; grace period **4 days** per vendor) | Vendor: signed (GlobalSign), user-mode | **Not tested by us** | Yes (vendor) | **Create Local Bridge** → **Create** — **whether you can name COM10/COM11 is not verified** (free tier limits custom names) |
+| [Eltima VSPD](https://www.virtual-serial-port.org/) Standard | **$89.95** one-time (vendor listing “starts from $89.95”); 14-day full trial | Vendor: drivers digitally signed | **Worked in our testing** | Yes (vendor: Win 7–11, ARM) | **Pair** → **Add pair**, set `COM10` and `COM11`, then **Create** |
+| [HHD Free Virtual Serial Ports](https://freevirtualserialports.com/) | Free (non-commercial licence; vendor page lists evaluation limits) | Vendor: signed (GlobalSign), user-mode | **Not tested by us** | Yes (vendor) | **Create Local Bridge** → **Create**. Vendor lists **no permanent devices** (bridges may not survive reboot). **Whether you can name COM10/COM11 is not verified** on the free tier. |
 | [HHD Virtual Serial Port Tools](https://www.hhdsoftware.com/virtual-serial-port-tools) | **From $149.99 USD** (vendor prices page); free trial | Same family as above | **Not tested by us** | Yes (vendor) | **Create Local Bridge** → set both port names → **Create** |
 | [Eterlogic VSPE](https://eterlogic.com/Products.VSPE.html) 64-bit | **$49.95 + VAT/TAX** Standard licence (vendor); evaluation key on request; 32-bit Windows build free without licence | Kernel driver; vendor tests Win 10/11 x64 and ARM64 | **Not tested by us** | Yes (vendor compatibility table) | **Device → Create → Pair** → choose COM10 and COM11 → **Finish**; use **File → Autostart** to reload after reboot |
 
-For HamBench local capture with Secure Boot on, **Eltima VSPD** is the option verified in our lab. **com0com** is fine for experiments on machines where you accept driver signing limitations; we do not recommend weakening OS security to force it to load.
+For HamBench local capture with Secure Boot on, **Eltima VSPD** is the option verified in our lab. **com0com** may load only where Windows already accepts its signature; if you see Code 52, use a commercially signed driver or [remote sniffing](/guide/sniffer-remote) instead of weakening OS security.
 
 ## After you create a pair
 
