@@ -84,13 +84,15 @@ Live **baud follow** during HamBench Read/Write applies to **local capture only*
 
 ## Capture log on the remote host
 
-Remote **Install** and **Start capture** paths do not pass `logFile` to the API. The sniffer then writes its default capture file:
+Turning **Bridge ports** **on** starts the bridge with `POST /api/sniffer/start` but does **not** pass `logFile` from HamBench. The sniffer then writes its default capture file:
 
 - **Filename:** `radio-sniffer-<UTC-timestamp>.json` (colons and dots in the timestamp are replaced with hyphens).
 - **Directory:** the remote **Install directory** (default `~/ham-radio-sniffer`), because the start script runs `cd` there before `./ham-radio-sniffer`.
-- **When:** the file is written when you turn **Bridge ports** **off** (or the bridge stops for another reason), not continuously during capture.
+- **When:** the file is written when you turn **Bridge ports** **off**, not continuously during capture.
 
 The API may still report `logFile` in status while the bridge runs. **Open capture file** on the HamBench computer tries to reveal that path **locally**, so it cannot open the file on the SSH host. Use **Save capture** for a copy on your laptop, or fetch the file with `scp` (for example `scp pi@192.168.1.10:~/ham-radio-sniffer/radio-sniffer-*.json .`).
+
+Turn **Bridge ports** **off** to flush the capture log **before** you turn **Start on remote host** **off** in Preferences. The remote stop script sends `SIGTERM` and then immediately runs `fuser -k` on the HTTP port, which can kill the sniffer before the bridge finishes writing the log if capture is still running.
 
 ## Typical workflow
 
@@ -99,7 +101,7 @@ The API may still report `logFile` in status while the bridge runs. **Open captu
 3. **Sniffer** tab: select **Computer port** and **Radio port** on the remote lists, set **Baud rate**.
 4. Turn **Bridge ports** **on** to start capture. Watch **Traffic** and diagnostics.
 5. On the **HamBench computer**, open **Read/Write** (or vendor clone software) on the **local** serial port for the debug cable—not a local virtual app port. Run clone traffic so bytes cross the cable into the sniffer.
-6. **Save capture** when finished. Turn **Bridge ports** **off** to stop the bridge (the sniffer process may keep running until you toggle **Start on remote host**).
+6. **Save capture** when finished. Turn **Bridge ports** **off** to stop the bridge and write the remote log. Only then turn **Start on remote host** **off** if you want to stop the sniffer process (see [Capture log on the remote host](#capture-log-on-the-remote-host)).
 
 ## Troubleshooting (remote)
 

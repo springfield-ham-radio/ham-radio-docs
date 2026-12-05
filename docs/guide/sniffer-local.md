@@ -62,7 +62,7 @@ Many macOS vendor apps only list **`/dev/cu.*`** devices. HamBench Read/Write is
 
 HamBench does not create COM ports. Pair two ports with third-party software, then map them to **App port** and **Sniffer port**.
 
-**Install directory** `~/ham-radio-sniffer` expands to `%USERPROFILE%\ham-radio-sniffer`. **Install** copies `ham-radio-sniffer.exe` there; local capture logs go under `<install>\captures\`, and **Open process log** opens `<install>\sniffer.log`.
+**Install directory** `~/ham-radio-sniffer` expands to `%USERPROFILE%\ham-radio-sniffer`. **Install** copies `ham-radio-sniffer.exe` there; local capture logs go under `<install>\captures\`, and **Open process log** reveals `sniffer.log` in Explorer.
 
 ### Tested example
 

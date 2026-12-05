@@ -101,7 +101,7 @@ Sniffer **0.2.0** fixes roughly **2 s per-chunk forwarding delays** on Windows v
 | **Sniffer is not reachable** | Local: try **Start capture** again or **Open process log**. Remote: **Start on remote host** in Preferences, firewall on HTTP port, host reachable. |
 | Bridge up, **0** bytes | Wrong port, cable, or radio off. Status shows **Computer open**/**closed** and **Radio open**/**closed** and byte counts. |
 | **Save capture** disabled or empty | No traffic yet; run clone traffic first. |
-| Install fails on SSH host | Host must be **64-bit** Linux (`aarch64` or `x86_64`). Writable install directory. HamBench runs **`ssh`** and **`scp`** from your computer (on Windows, install the **OpenSSH Client** optional feature). Status may quote `Unsupported sniffer host architecture: …`, `This app does not include a Linux … sniffer binary …`, or `Neither curl nor python3 is available to check …` from the remote start script. |
+| Install or start fails on SSH host | Host must be **64-bit** Linux (`aarch64` or `x86_64`). Writable install directory. HamBench runs **`ssh`** and **`scp`** from your computer (on Windows, install the **OpenSSH Client** optional feature). **Install** may show `Unsupported sniffer host architecture: …` or `This app does not include a Linux … sniffer binary …`. **Start on remote host** may show `Neither curl nor python3 is available to check …` from the remote start script. |
 
 On the sniffer host: `SNIFFER_LOG_LEVEL=debug ./ham-radio-sniffer` logs every chunk as hex.
 
