@@ -1,9 +1,9 @@
 {
   "repository": "springfield-ham-radio/ham-radio-utils",
-  "commit": "9477e28b27a671db52869db8f3dde3c867b7c896",
+  "commit": "d49d5fd52465b13d05716797bfb4261982b5b74e",
   "files": [
     "radio-protocol-schema.json",
     "radio-memory-map-schema.json"
   ],
-  "note": "Vendored so the config reference can be checked without a network call. Regenerate with scripts/render-config-reference.mjs after updating these files."
+  "note": "Vendored from ham-radio-utils v4.23.0 release commit. Regenerate docs with scripts/render-config-reference.mjs after updating these files."
 }

@@ -15,7 +15,7 @@ Step behavior is [Protocol DSL](/developer/protocols/dsl). Memory-map behavior i
 
 <!-- generated:protocol -->
 
-Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9477e28b27a671db52869db8f3dde3c867b7c896`.
+Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `d49d5fd52465b13d05716797bfb4261982b5b74e`.
 
 Radio Protocol DSL Schema. Schema for defining radio communication protocols as send/expect exchanges
 
@@ -32,6 +32,9 @@ Required: `id`, `version`, `description`, `serialConfig`, `memoryConfig`, `setti
 | `readMemory` | yes | array of protocolStep | Protocol steps for reading memory |
 | `writeMemory` | yes | array of protocolStep | Protocol steps for writing memory |
 | `onError` |  | onError | Optional cleanup exchanges run after a read or write failure (or cancel) |
+| `framing` |  | framing |  |
+| `session` |  | session |  |
+| `firmware` |  | firmwareRule |  |
 
 ### id
 
@@ -44,6 +47,7 @@ Required: `model`, `name`, `manufacturer`.
 | `model` | yes | string | Radio model identifier |
 | `name` | yes | string | Human-readable radio name |
 | `manufacturer` | yes | string | Radio manufacturer name |
+| `family` |  | string | Optional catalog grouping for firmware-specific configs of one hardware family |
 
 ### settingsSchema
 
@@ -103,6 +107,7 @@ Required: `chunkSize`, `addressSize`, `addressEndianness`, `segments`.
 | `addressSize` | yes | integer, 1–4 | Size of addresses in bytes for memory operations |
 | `addressEndianness` | yes | enum `big`, `little` | Byte order for address values in memory operations |
 | `segments` | yes | map of object | Memory segment definitions |
+| `protect` |  | array of protectedRange | EEPROM ranges that must never be written |
 
 #### segments
 
@@ -130,8 +135,8 @@ Extra fields are rejected.
 
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
-| `readMemory` |  | array of exchangeStep | Cleanup exchanges after a failed or cancelled readMemory |
-| `writeMemory` |  | array of exchangeStep | Cleanup exchanges after a failed or cancelled writeMemory |
+| `readMemory` |  | array of protocolExchangeStep | Cleanup exchanges after a failed or cancelled readMemory |
+| `writeMemory` |  | array of protocolExchangeStep | Cleanup exchanges after a failed or cancelled writeMemory |
 
 #### protocolStep
 
@@ -142,7 +147,7 @@ Exactly one of: `readStep`, `writeStep`, `catReadStep`, `catWriteStep`, `exchang
 
 #### byteToken
 
-A send/expect token: a byte, hex string (0x50), ASCII opcode (S), or placeholder ($address)
+Literal byte or placeholder token
 
 Exactly one of these shapes:
 
@@ -155,6 +160,26 @@ integer, 0–255.
 ##### string
 
 string, min length 1.
+
+
+##### string
+
+const `$data`.
+
+
+##### string
+
+string, pattern `^\$(address|block|chunkSize|length)(:(u8|u16le|u16be|u24le|u24be|u32le|u32be))?([+-][0-9]+)?$`.
+
+
+##### string
+
+const `$session`.
+
+
+##### string
+
+string, pattern `^\$var\.[A-Za-z0-9_]+(:(u8|u16le|u16be|u24le|u24be|u32le|u32be))?$`.
 
 
 #### sendData
@@ -200,6 +225,16 @@ Extra fields are rejected.
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
 | `until` | yes | byteToken | Read until this delimiter byte; the delimiter is not included (Kenwood CAT CR) |
+
+##### prefix
+
+Required: `prefix`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `prefix` | yes | array of byteToken, min items 1 |  |
 
 #### catMemory
 
@@ -248,7 +283,7 @@ Extra fields are rejected.
 
 #### exchangeStep
 
-Send bytes and/or wait for a reply
+Top-level exchange with optional extract, retry and failWhen
 
 At least one of `send`, or `expect`, or `setBaudRate`.
 
@@ -262,6 +297,10 @@ Extra fields are rejected.
 | `timeout` |  | integer, min 1, default `5000` | Timeout in milliseconds |
 | `delay` |  | integer, min 0 | Milliseconds to wait after send |
 | `setBaudRate` |  | integer, 1200–115200 | Switch serial baud rate before send/expect (TH-D74 clone transfers at 57600) |
+| `framed` |  | boolean | When false, send and receive raw bytes |
+| `extract` |  | map of extract |  |
+| `retry` |  | retry |  |
+| `failWhen` |  | array of failWhen, min items 1 |  |
 
 #### readStep
 
@@ -287,10 +326,12 @@ Extra fields are rejected.
 | `segments` | yes | array of string, min items 1 | Memory segment names to read |
 | `send` | yes | sendData |  |
 | `expect` | yes | expect |  |
-| `ack` |  | exchangeStep | Optional exchange after each chunk |
+| `ack` |  | protocolExchangeStep | Optional exchange after each chunk (inherits read.retry) |
 | `timeout` |  | integer, min 1 | Timeout in milliseconds for each chunk exchange |
 | `delay` |  | integer, min 0 | Milliseconds to wait after each accepted chunk, including after ack |
 | `ready` |  | byteToken | Byte prefixed to the next chunk when ack.expect times out. UV-5R clone uses 0x06 with ack.timeout 50 so a silent radio is not held until it answers 0xFE. |
+| `framed` |  | boolean |  |
+| `retry` |  | retry |  |
 
 #### writeStep
 
@@ -320,6 +361,10 @@ Extra fields are rejected.
 | `delay` |  | integer, min 0 | Milliseconds to wait after each accepted block (UV-5R clone waits 50ms) |
 | `skip` |  | array of object, no extra fields | Inclusive radio-address ranges that must not be uploaded |
 | `timeout` |  | integer, min 1 | Timeout in milliseconds for each chunk exchange |
+| `framed` |  | boolean |  |
+| `retry` |  | retry |  |
+| `verify` |  | writeVerify |  |
+| `alignment` |  | integer, min 1 | Chunk start and length must be multiples of this value |
 
 ###### skip
 
@@ -331,6 +376,362 @@ Extra fields are rejected.
 | --- | --- | --- | --- |
 | `startAddress` | yes | integer, min 0 | Inclusive start address of a skipped range |
 | `endAddress` | yes | integer, min 0 | Inclusive end address of a skipped range |
+
+#### integerType
+
+enum `u8`, `u16le`, `u16be`, `u24le`, `u24be`, `u32le`, `u32be`.
+
+
+#### crcParameters
+
+Required: `width`, `poly`, `init`, `refIn`, `refOut`, `xorOut`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `width` | yes | enum `8`, `16`, `24`, `32` |  |
+| `poly` | yes | string |  |
+| `init` | yes | string |  |
+| `refIn` | yes | boolean |  |
+| `refOut` | yes | boolean |  |
+| `xorOut` | yes | string |  |
+| `check` |  | string |  |
+
+#### checksumAlgorithm
+
+Exactly one of these shapes:
+
+
+##### string
+
+enum `crc16-xmodem`, `crc16-ibm-3740`, `crc16-kermit`, `crc16-modbus`, `crc16-arc`, `crc8-smbus`, `sum8`, `xor8`.
+
+
+##### crc
+
+Required: `crc`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `crc` | yes | crcParameters |  |
+
+##### sum8
+
+Required: `sum8`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `sum8` | yes | object, no extra fields |  |
+
+###### sum8
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `complement` |  | enum `ones`, `twos` |  |
+
+#### frameField
+
+Exactly one of these shapes:
+
+
+##### id + type + bytes
+
+Required: `id`, `type`, `bytes`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `id` | yes | string |  |
+| `type` | yes | const `const` |  |
+| `bytes` | yes | array of byteToken, min items 1 |  |
+
+##### id + type + size + counts
+
+Required: `id`, `type`, `size`, `counts`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `id` | yes | string |  |
+| `type` | yes | const `length` |  |
+| `size` | yes | integer, 1–4 |  |
+| `endianness` |  | enum `little`, `big` |  |
+| `counts` | yes | array of string, min items 1 |  |
+| `adjust` |  | integer |  |
+
+##### id + type
+
+Required: `id`, `type`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `id` | yes | string |  |
+| `type` | yes | const `payload` |  |
+
+##### id + type + algorithm + covers
+
+Required: `id`, `type`, `algorithm`, `covers`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `id` | yes | string |  |
+| `type` | yes | const `checksum` |  |
+| `algorithm` | yes | checksumAlgorithm |  |
+| `endianness` |  | enum `little`, `big` |  |
+| `covers` | yes | array of string, min items 1 |  |
+
+#### frameTransform
+
+Required: `type`, `covers`, `key`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `type` | yes | const `xor` |  |
+| `covers` | yes | array of string, min items 1 |  |
+| `key` | yes | array of byteToken, min items 1 |  |
+| `keyStart` |  | enum `span`, `frame` |  |
+
+#### frameDecode
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `verifyChecksum` |  | boolean |  |
+| `resync` |  | enum `header`, `none` |  |
+| `maxFrameBytes` |  | integer, min 1 |  |
+| `discardEcho` |  | boolean |  |
+
+#### framing
+
+Required: `layout`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `layout` | yes | array of frameField, min items 1 |  |
+| `transforms` |  | array of frameTransform |  |
+| `decode` |  | frameDecode |  |
+
+#### session
+
+Required: `token`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `token` | yes | object, no extra fields |  |
+| `idleTimeoutMs` |  | integer, min 1 |  |
+
+##### token
+
+Required: `length`, `value`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `length` | yes | integer, 1–32 |  |
+| `value` | yes | one of the shapes below |  |
+
+###### value
+
+Exactly one of these shapes:
+
+
+###### shape 1
+
+const `random`.
+
+
+###### array
+
+array of byteToken, min items 1.
+
+
+#### extract
+
+Required: `offset`, `type`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `offset` | yes | integer, min 0 |  |
+| `length` |  | integer, min 1 |  |
+| `type` | yes | one of the shapes below |  |
+| `trim` |  | const `nul` |  |
+
+##### type
+
+Exactly one of these shapes:
+
+
+###### string
+
+enum `ascii`, `bytes`, `hex`.
+
+
+###### integerType
+
+See `integerType`.
+
+
+#### retry
+
+Required: `attempts`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `attempts` | yes | integer, min 1 |  |
+| `delayMs` |  | integer, min 0 |  |
+| `on` |  | array of enum `timeout`, `mismatch`, min items 1, unique |  |
+
+#### failWhen
+
+Required: `prefix`, `message`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `prefix` | yes | array of byteToken, min items 1 |  |
+| `message` | yes | string, min length 1 |  |
+
+#### writeVerify
+
+Required: `send`, `expect`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `send` | yes | sendData |  |
+| `expect` | yes | expect |  |
+| `timeout` |  | integer, min 1 |  |
+
+#### protectedRange
+
+Required: `startAddress`, `endAddress`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `startAddress` | yes | integer, min 0 |  |
+| `endAddress` | yes | integer, min 0 |  |
+| `reason` |  | string |  |
+
+#### firmwareRule
+
+Required: `variable`, `label`, `match`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `variable` | yes | string, min length 1 |  |
+| `label` | yes | string, min length 1 |  |
+| `match` | yes | one of the shapes below |  |
+| `onMismatch` |  | object, no extra fields |  |
+| `message` |  | string |  |
+
+##### match
+
+Exactly one of these shapes:
+
+
+###### exact
+
+Required: `exact`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `exact` | yes | array of string, min items 1 |  |
+
+###### prefix
+
+Required: `prefix`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `prefix` | yes | one of the shapes below |  |
+
+###### prefix
+
+Exactly one of these shapes:
+
+
+###### string
+
+string.
+
+
+###### array
+
+array of string, min items 1.
+
+
+###### regex
+
+Required: `regex`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `regex` | yes | string, min length 1 |  |
+| `semver` |  | string |  |
+
+##### onMismatch
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `write` |  | const `refuse` |  |
+| `read` |  | enum `refuse`, `warn`, `allow` |  |
+
+#### protocolExchangeStep
+
+Serial exchange without session extract, retry or failWhen (ack sub-exchanges and onError cleanup)
+
+At least one of `send`, or `expect`, or `setBaudRate`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `description` |  | string | Human-readable description of the step |
+| `send` |  | sendData |  |
+| `expect` |  | expect |  |
+| `timeout` |  | integer, min 1, default `5000` | Timeout in milliseconds |
+| `delay` |  | integer, min 0 | Milliseconds to wait after send |
+| `setBaudRate` |  | integer, 1200–115200 | Switch serial baud rate before send/expect (TH-D74 clone transfers at 57600) |
+| `framed` |  | boolean | When false, send and receive raw bytes |
 
 <!-- /generated:protocol -->
 
@@ -522,7 +923,7 @@ A new radio starts `version` at `1.0.0`. Bump that field when the config or a fi
 
 <!-- generated:memory-map -->
 
-Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9477e28b27a671db52869db8f3dde3c867b7c896`.
+Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `d49d5fd52465b13d05716797bfb4261982b5b74e`.
 
 Radio Memory-Map DSL Schema. Schema for defining radio EEPROM settings layout as JSON (Chirp MEM_FORMAT as data)
 
@@ -537,6 +938,22 @@ Required: `structs`.
 | `groups` |  | array of group |  |
 
 ### Definitions
+
+#### stringChoice
+
+Required: `label`, `value`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `label` | yes | string, min length 1 |  |
+| `value` | yes | string |  |
+
+#### stringChoices
+
+array of stringChoice, min items 1.
+
 
 #### seek
 
@@ -569,6 +986,18 @@ Extra fields are rejected.
 | `receiveTone` | yes | string, min length 1 |  |
 | `transmitTone` | yes | string, min length 1 |  |
 | `extras` |  | string, min length 1 |  |
+| `specials` |  | channelBindingsSpecials |  |
+
+#### channelBindingsSpecials
+
+Required: `start`, `labels`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `start` | yes | integer, min 0 |  |
+| `labels` | yes | array of string, min length 1 |  |
 
 #### emptyWhen
 
@@ -628,12 +1057,18 @@ Extra fields are rejected.
 | --- | --- | --- | --- |
 | `group` | yes | string |  |
 | `subgroup` |  | string, min length 1 |  |
+| `section` |  | string, min length 1 |  |
+| `sectionOrder` |  | integer, min 0 |  |
 | `label` | yes | string |  |
 | `widget` | yes | enum `integer`, `select`, `switch`, `text`, `number` |  |
 | `description` |  | string |  |
 | `menu` |  | object, no extra fields |  |
 | `writable` |  | boolean |  |
 | `order` |  | integer |  |
+| `scale` |  | number | Display divisor: stored integer divided by scale for UI (e.g. Hz → MHz with 1000000) |
+| `unit` |  | string, min length 1 | Suffix label shown with the scaled display value (e.g. MHz) |
+| `step` |  | number | Increment in display units for steppers or spinners |
+| `storageOffset` |  | number | Added to the stored integer before dividing by scale for display; subtracted after round(display × scale) on encode. EEPROM bytes are unchanged (e.g. -1000000 shows 1 MHz below the stored Hz word). |
 
 ##### menu
 
@@ -695,6 +1130,7 @@ Extra fields are rejected.
 | `kind` | yes | const `ascii` |  |
 | `length` | yes | integer, min 1 |  |
 | `pad` |  | integer, 0–255 |  |
+| `choices` |  | stringChoices |  |
 
 ##### digits
 
@@ -719,6 +1155,7 @@ Extra fields are rejected.
 | `kind` | yes | const `dtmf` |  |
 | `length` | yes | integer, min 1 |  |
 | `charset` |  | string |  |
+| `choices` |  | stringChoices |  |
 
 ##### bbcd
 
