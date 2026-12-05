@@ -109,4 +109,5 @@ On the sniffer host: `SNIFFER_LOG_LEVEL=debug ./ham-radio-sniffer` logs every ch
 
 - [Local sniffer (this computer)](/guide/sniffer-local)
 - [Remote sniffer (SSH)](/guide/sniffer-remote)
+- [Raspberry Pi remote sniffer example](/guide/sniffer-remote-raspberry-pi)
 - [Virtual COM ports on Windows](/guide/sniffer-windows-virtual-com)

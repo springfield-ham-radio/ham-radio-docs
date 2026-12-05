@@ -109,6 +109,7 @@ export default withMermaid(defineConfig({
                 { text: 'Overview', link: '/guide/sniffer' },
                 { text: 'Local (this computer)', link: '/guide/sniffer-local' },
                 { text: 'Remote (SSH)', link: '/guide/sniffer-remote' },
+                { text: 'Remote: Raspberry Pi example', link: '/guide/sniffer-remote-raspberry-pi' },
                 { text: 'Windows virtual COM', link: '/guide/sniffer-windows-virtual-com' }
               ]
             },

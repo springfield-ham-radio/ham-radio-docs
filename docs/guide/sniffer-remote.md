@@ -4,6 +4,8 @@ Use **Preferences → Sniffer → Sniffer runs on: Another computer over SSH** w
 
 Overview and shared fields: [Sniffer](/guide/sniffer).
 
+**Worked example:** [Raspberry Pi remote sniffer](/guide/sniffer-remote-raspberry-pi) — 64-bit Pi OS, SSH keys, **Install**, USB debug cable, first capture, and log paths.
+
 ## Cables and topology
 
 Remote sniffing does **not** use Windows virtual COM ports. You need **two serial links**:
