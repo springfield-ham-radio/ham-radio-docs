@@ -50,7 +50,7 @@ Protocol steps live on the radio config next to serial and memory settings:
 
 `onError` is optional. Omit it or leave a key as `[]` for no cleanup (see [onError](#onerror) below).
 
-Optional link-layer fields (require ham-radio-api **18.8.0**, ham-radio-driver **3.9.0**, and `minApiVersion` **18.8.0** on the config):
+Optional link-layer fields (require ham-radio-api **18.8.0**, ham-radio-utils **4.23.0**, ham-radio-driver **3.9.0**, and `minApiVersion` **18.8.0** on the config):
 
 | Field | Meaning |
 | --- | --- |
@@ -89,9 +89,9 @@ Top-level exchanges (not `read.ack` or `onError` cleanup) may also set:
 
 | Field | Meaning |
 | --- | --- |
-| `extract` | Copy slices of the **decoded** reply payload into `var.<name>` for the rest of the session (see [Firmware gate](#firmware-gate)) |
+| `extract` | Copy slices of the **decoded** reply payload (or raw reply when the step is not framed) into `var.<name>` for the rest of the session. In an array `expect` that includes `$data`, `extract` runs on the matched `$data` span. See [Firmware gate](#firmware-gate). |
 | `retry` | Re-send the same frame on `timeout` or `mismatch` (`attempts`, optional `delayMs`, optional `on`) |
-| `failWhen` | If the decoded payload starts with `prefix`, throw with `message` instead of a generic mismatch |
+| `failWhen` | If the decoded payload starts with `prefix` (**literal bytes only**), throw with `message` instead of a generic mismatch |
 | `framed` | When `false`, send/receive raw bytes for this step even if the config defines `framing` |
 
 ### Byte tokens
@@ -109,7 +109,7 @@ In `send` and `expect` arrays:
 | `"$length"` | Current chunk length as one byte, or typed width |
 | `"$data"` | Chunk payload (read/write) |
 | `"$session"` | Session token bytes from `session.token` (no type suffix) |
-| `"$var.<name>"` | Bytes captured earlier in the run by `extract` (optional integer type suffix) |
+| `"$var.<name>"` | Bytes extracted earlier by `extract`, or an integer with a type suffix. `ascii` / `hex` extracts expand as text bytes; a bare integer `$var` without a type suffix throws on send. |
 
 **Typed placeholders** — optional `:type` and signed offset on `$address`, `$block`, `$chunkSize`, and `$length`:
 
@@ -117,7 +117,7 @@ In `send` and `expect` arrays:
 
 Examples: `$length:u16le+8` (chunk length plus 8, two little-endian bytes), `$address:u24le`. Untyped `$length` / `$chunkSize` stay one byte; untyped `$address` still uses `memoryConfig.addressSize` and `addressEndianness`. Values that do not fit the type are errors (not silently truncated).
 
-Literal strings may be decimal `0–255`, hex `"0x50"`, or ASCII `"S"`. JSON cannot use `0x50` as a number; prefer hex or ASCII over decimal `80` / `83`.
+JSON cannot use `0x50` as a number. Prefer `"0x50"` or `"S"` over decimal `80` / `83` (decimal strings like `"80"` are not parsed as numbers; `"6"` is ASCII `0x36`, not byte `6`).
 
 ### Expect
 
@@ -129,14 +129,14 @@ Literal strings may be decimal `0–255`, hex `"0x50"`, or ASCII `"S"`. JSON can
 | `[6, 0]` or `["0x06", "0x00"]` | Exact multi-byte match |
 | `{ "bytes": 8 }` | Any 8 bytes (radio ID, opaque blob) |
 | `{ "until": "0x0D" }` | Read until delimiter byte; delimiter is not included (Kenwood CAT CR) |
-| `{ "prefix": ["0x15", "0x05"] }` | Decoded payload must start with these tokens; total payload length comes from the frame reader (**framed links only**) |
+| `{ "prefix": ["0x15", "0x05"] }` | Decoded payload must start with these **literal** tokens (no placeholders); total payload length comes from the frame reader (**framed** configs only) |
 | `["X", "$address", "$length", "$data"]` | Pattern match: literals must match; `$…` are slots |
 
-`$length` in `expect` sizes `$data` from the reply. An untyped `$length` is one byte and must agree with the planned chunk length when compared. A typed `$length` (for example `$length:u16le+4`) is read from the reply at its full width and sets how many bytes `$data` covers; it is not compared to the chunk plan. If no `$length` appears before `$data`, `$data` uses the current chunk size.
+`$length` in `expect` sizes `$data` from the reply. An **untyped** `$length` reads one byte and sets the `$data` length; if a typed `$length` came earlier, the untyped one must equal its low byte (it is not compared to the planned chunk length). A **typed** `$length` reads its full width and **subtracts** the offset to size `$data` (a reply of `14 00` with `$length:u16le+4` gives 16 data bytes). If no `$length` appears before `$data`, `$data` uses the current chunk size.
 
 ## Chunked read
 
-`read` repeats the exchange for every chunk in the named segments. `$data` in `expect` is stored in the memory buffer. Optional `ack` is a second exchange after each chunk. Optional `delay` is milliseconds to wait after each accepted chunk, including after `ack` (Kenwood TM-D710A clone at 57600 needs this so the next read does not outrun the radio).
+`read` repeats the exchange for every chunk in the named segments. `$data` in `expect` is stored in the memory buffer. Optional `read.retry` and `read.framed` apply to the main read exchange (defaults: no retry; inherit config framing unless `framed: false`). Optional `ack` is a second exchange after each chunk; `ack` inherits `framed` and `retry` from its `read` step unless overridden. Optional `delay` is milliseconds to wait after each accepted chunk, including after `ack` (Kenwood TM-D710A clone at 57600 needs this so the next read does not outrun the radio).
 
 Optional `ready` is a byte added to the front of the next chunk when `ack.expect` times out. Give that ack a short `timeout`. Firmware that replies in time keeps the plain frame. Firmware that stays silent is not held until it sends an error byte; the next chunk is read with `ready` in front of `expect`.
 
@@ -168,7 +168,7 @@ Optional fields:
 | `delay` | Milliseconds to wait after each accepted block |
 | `skip` | Inclusive radio-address ranges that must not be uploaded per step (silent chunk drop) |
 | `alignment` | Chunk start address and length must both be multiples of this value (checked when the write plan is built) |
-| `verify` | After each accepted chunk, optional re-read `send`/`expect` to compare `$data` (runs when the caller enables verify; see [Write verify](#write-verify)) |
+| `verify` | After each accepted chunk, optional re-read `send`/`expect` to compare `$data` (inherits `framed` / `retry` from the parent `write` step unless overridden; see [Write verify](#write-verify)) |
 | `retry` | Per-chunk retry policy (same shape as on exchanges) |
 | `framed` | When `false`, raw bytes for this step |
 
@@ -377,7 +377,7 @@ When `framing` is set, steps describe the **payload** only. The driver wraps `se
 | Layout `type` | Role |
 | --- | --- |
 | `const` | Fixed bytes (`bytes` token array) |
-| `length` | `size` (1–4), `endianness`, `counts` (field ids), optional `adjust` |
+| `length` | `size` (1–4), `endianness`, `counts` (field ids), optional `adjust` — **required** in v3.9.0 (driver and utils lint reject layouts without `length`) |
 | `payload` | Exactly one payload field — step `send` / `expect` |
 | `checksum` | `algorithm` preset or custom `crc` object, `covers`, `endianness` over cleartext |
 
@@ -386,9 +386,9 @@ Optional `transforms` (today `xor` with repeating `key`) and `decode` options:
 | Decode option | Default | Meaning |
 | --- | --- | --- |
 | `verifyChecksum` | `true` | `false` accepts replies without a matching CRC (Quansheng uses `FF FF`) |
-| `resync` | `"header"` | Scan for the first `const` field after garbage |
-| `maxFrameBytes` | none | Reject when the **length field** value exceeds this (decode only) |
-| `discardEcho` | `false` | Drop a frame identical to the last sent frame |
+| `resync` | `"header"` | Scan for the layout `const` with id `header`, otherwise the first `const` field, after garbage |
+| `maxFrameBytes` | none | Reject a frame whose **total** size (all layout fields) exceeds this; checked on decode and encode |
+| `discardEcho` | `false` | Drop a received frame whose raw bytes equal the last frame sent |
 
 Checksum presets include `crc16-xmodem`, `crc16-modbus`, `sum8`, `xor8`, and others; custom CRC objects may include a catalogue `check` value verified at load time.
 
@@ -403,7 +403,7 @@ Checksum presets include `crc16-xmodem`, `crc16-modbus`, `sum8`, `xor8`, and oth
 }
 ```
 
-`value` may be `"random"` or a fixed byte array. `$session` expands to the token for every framed payload in that read or write run. The codec and session token are created in `ProtocolInterpreter.executeProtocol` so paths that bypass `RadioDriver` (for example chained pre-write backup) still share the same session.
+`value` may be `"random"` or a fixed byte array. `$session` expands to the token for every framed payload in that read or write run. The codec and session token are created in `ensureSession` (called from `ProtocolInterpreter.executeProtocol`) so paths that bypass `RadioDriver` (for example chained pre-write backup) still share the same session. `idleTimeoutMs` is not a per-byte parser timeout: before each exchange attempt the driver throws `ProgrammingModeIdleError` when no accepted reply arrived within that window since the last success.
 
 ## Firmware gate
 
@@ -429,7 +429,15 @@ Types: `ascii`, `bytes`, `hex`, or an integer width. Omit `length` to take bytes
 }
 ```
 
-`match` may be `{ "exact": ["…"] }`, `{ "prefix": "…" }` or a list, or `{ "regex": "…", "semver": ">=7.0.0 <7.1.0" }` with a named `version` group. The check runs just before the first `read`, `write`, `catRead`, or `catWrite` step. Write mismatch throws; read `warn` completes and HamBench treats the loaded image as read-only for that driver session. Omit `firmware` for no gate.
+`match` may be `{ "exact": ["…"] }`, `{ "prefix": "…" }` or a list, or `{ "regex": "…", "semver": ">=7.0.0 <7.1.0" }` with a named `version` group (`regex` is an unanchored search; use `^…$` for a full match). The check runs just before the first `read`, `write`, `catRead`, or `catWrite` step.
+
+- Write mismatch always throws `FirmwareMismatchError`, and `onError` cleanup runs.
+- Read `warn` (default when `onMismatch.read` is omitted) completes, logs a warning, and records the mismatch in `getLastSessionInfo()`.
+- `refuse` throws on read; `allow` continues silently.
+- Missing extract for `firmware.variable` throws `FirmwareCaptureMissingError`.
+- Empty `writeMemory: []` makes every write throw `ReadOnlyDriverError` (`READ_ONLY_DRIVER`) in v3.9.0; HamBench session read-only UX after read `warn` is follow-up, not shipped.
+
+Omit `firmware` for no gate.
 
 Do not confuse exchange `extract` with the TH-D74 top-level `capture` list used by sniffer comparison — that field is unrelated.
 
@@ -442,11 +450,11 @@ Do not confuse exchange `extract` with the TH-D74 top-level `capture` list used 
 }
 ```
 
-The driver runs verify only when the step defines `verify` **and** the caller passes `writeRadio(…, { verify: true })` or omits the option (HamBench default ON). `{ verify: false }` skips verify frames even if the step has a recipe.
+The driver runs verify when the step defines `verify`, `context.verifyEnabled` is not `false`, and the write executor runs the step. `writeRadio(…, { verify: false })` skips verify frames even if the step has a recipe; omitting the option leaves verify enabled when the step has `verify`. **HamBench** write-verify preference (default ON when implemented) is not shipped in v3.9.0.
 
 ## Quansheng UV-K5 (stock, framed sketch)
 
-Read-only beta driver; not a substitute for the full module config. Disjoint segments tile 8192 bytes. Requires `minApiVersion` **18.8.0**.
+Sketch; not a shipped config. Disjoint segments tile 8192 bytes. Requires `minApiVersion` **18.8.0**. See [ADR 0014](/developer/adr/0014-protocol-framing-and-firmware-gate.md) for the full example.
 
 ```json
 {
@@ -474,6 +482,30 @@ Read-only beta driver; not a substitute for the full module config. Disjoint seg
     "decode": { "verifyChecksum": false, "resync": "header", "maxFrameBytes": 256 }
   },
   "session": { "token": { "length": 4, "value": "random" } },
+  "firmware": {
+    "variable": "firmwareVersion",
+    "label": "Quansheng stock firmware 2.01.x",
+    "match": { "prefix": "k5_2.01." },
+    "onMismatch": { "write": "refuse", "read": "warn" },
+    "message": "This driver is for Quansheng stock firmware 2.01.x. The radio reports {value}."
+  },
+  "memoryConfig": {
+    "chunkSize": 128,
+    "addressSize": 2,
+    "addressEndianness": "little",
+    "segments": {
+      "channels": { "startAddress": 0, "endAddress": 3423 },
+      "attributes": { "startAddress": 3424, "endAddress": 3631 },
+      "settings": { "startAddress": 3632, "endAddress": 3919 },
+      "names": { "startAddress": 3920, "endAddress": 7119 },
+      "misc": { "startAddress": 7120, "endAddress": 7423 },
+      "calibration": { "startAddress": 7424, "endAddress": 8191 }
+    },
+    "protect": [
+      { "startAddress": 3888, "endAddress": 3903, "reason": "AES key" },
+      { "startAddress": 7424, "endAddress": 8191, "reason": "calibration and unmapped" }
+    ]
+  },
   "readMemory": [
     {
       "description": "Hello and firmware version",
@@ -492,7 +524,14 @@ Read-only beta driver; not a substitute for the full module config. Disjoint seg
     {
       "description": "Read EEPROM",
       "read": {
-        "segments": ["channels", "attributes", "names"],
+        "segments": [
+          "channels",
+          "attributes",
+          "settings",
+          "names",
+          "misc",
+          "calibration"
+        ],
         "send": ["0x1B", "0x05", "0x08", "0x00", "$address", "$length", "0x00", "$session"],
         "expect": ["0x1C", "0x05", "$length:u16le+4", "$address", "$length", "0x00", "$data"]
       }
