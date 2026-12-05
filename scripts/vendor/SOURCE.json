@@ -1,6 +1,6 @@
 {
   "repository": "springfield-ham-radio/ham-radio-utils",
-  "commit": "9477e28b27a671db52869db8f3dde3c867b7c896",
+  "commit": "44d4f91273bf5ec7b21be1ef0db7560bea4330e3",
   "files": [
     "radio-protocol-schema.json",
     "radio-memory-map-schema.json"
