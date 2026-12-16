@@ -53,28 +53,14 @@ function parseReleaseNotes(text) {
  * @param {string} text
  */
 function escapePlainText(text) {
-  /** @type {string[]} */
-  const entities = []
-  const stashEntity = (value) => {
-    const token = `\uE000${entities.length}\uE001`
-    entities.push(value)
-    return token
-  }
-
-  let escaped = text
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/([`*_[\]()#!|~\]])/g, '\\$1')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/\{\{/g, () => stashEntity('&#123;&#123;'))
-    .replace(/\}\}/g, () => stashEntity('&#125;&#125;'))
-    .replace(/\\/g, '\\\\')
-    .replace(/([ `*_\[()#!|~\]])/g, '\\$1')
-
-  for (let index = 0; index < entities.length; index += 1) {
-    escaped = escaped.replaceAll(`\uE000${index}\uE001`, entities[index])
-  }
-
-  return escaped
+    .replace(/\{\{/g, '&#123;&#123;')
+    .replace(/\}\}/g, '&#125;&#125;')
 }
 
 /**
