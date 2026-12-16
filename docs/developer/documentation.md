@@ -22,3 +22,5 @@ Each concept should live in one place. When you change a protocol field or a UI 
 2. Link instead of copying
 3. Keep the User Guide / Developer split
 4. Run `yarn build` in `ham-radio-docs`. That checks the config reference against the vendored schemas and fails VitePress on a dead internal link.
+
+The [What's new](/guide/whats-new) page is generated at build time from [`RELEASE_NOTES.md`](https://github.com/springfield-ham-radio/ham-radio-ui/blob/main/RELEASE_NOTES.md) on ham-radio-ui `main`. Do not hand-edit `docs/guide/whats-new.md` in this repository. The GitHub Pages workflow refreshes it on every push to `main` and on a daily schedule.

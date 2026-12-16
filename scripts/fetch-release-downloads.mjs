@@ -107,6 +107,10 @@ async function fetchLatestRelease() {
     'User-Agent': 'ham-radio-docs-release-fetch',
   }
 
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  }
+
   try {
     const response = await fetch(API_URL, { headers })
 

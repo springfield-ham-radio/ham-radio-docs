@@ -160,7 +160,12 @@ function openLightbox(payload: LightboxPayload) {
 
     <section id="download" class="hb-download" aria-labelledby="hb-download-title">
       <div class="hb-download__head">
-        <h2 id="hb-download-title">Download {{ downloadVersionLabel }}</h2>
+        <h2 id="hb-download-title">
+          Download {{ downloadVersionLabel }}
+          <span class="hb-download__whats-new">
+            · <a :href="withBase('/guide/whats-new')">What's new</a>
+          </span>
+        </h2>
         <p>
           Pick the installer for your system, or open
           <a :href="release.releasesPage" rel="noopener noreferrer">all files on GitHub Releases</a>.

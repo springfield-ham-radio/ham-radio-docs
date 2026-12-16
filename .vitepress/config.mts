@@ -94,6 +94,7 @@ export default withMermaid(defineConfig({
           text: 'User Guide',
           items: [
             { text: 'Overview', link: '/guide/' },
+            { text: "What's new", link: '/guide/whats-new' },
             { text: 'Install HamBench', link: '/guide/getting-started' },
             { text: 'Install radios', link: '/guide/install-radios' },
             { text: 'Install a beta driver', link: '/guide/beta-driver' },
