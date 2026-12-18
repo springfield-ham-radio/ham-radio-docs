@@ -9,7 +9,7 @@ Some radios wrap every serial message in a frame: a header, a length, a checksum
 
 Radios also differ by firmware. On Dec 4, 2026 Bryan decided that a driver may be firmware-specific only when the engine checks the radio's firmware version before running that path. The UV-5R config reads an 8-byte identifier as an opaque blob (`{ "bytes": 8 }`); that is not a firmware gate.
 
-[ham-radio-api 18.8.0](https://github.com/springfield-ham-radio/ham-radio-api/pull/47) added the types for this (`RadioFraming`, `RadioSession`, `RadioFirmwareRule`, `extract`, `retry`, `failWhen`, write `verify`, `alignment`, `memoryConfig.protect`, `RadioSessionInfo`) and promised this record. It shipped types only. On Dec 5, 2026 ham-radio-driver 3.9.0 ([PR #56](https://github.com/springfield-ham-radio/ham-radio-driver/pull/56)) added the engine, and ham-radio-utils 4.23.0 ([PR #57](https://github.com/springfield-ham-radio/ham-radio-utils/pull/57)) added the schema and protocol lint. What is still open is listed under Implementation status.
+[ham-radio-api 18.8.0](https://github.com/springfield-ham-radio/ham-radio-api/pull/47) added the types for this (`RadioFraming`, `RadioSession`, `RadioFirmwareRule`, `extract`, `retry`, `failWhen`, write `verify`, `alignment`, `memoryConfig.protect`, `RadioSessionInfo`) and promised this record. It shipped types only. On Dec 5, 2026 ham-radio-driver 3.9.0 ([PR #56](https://github.com/springfield-ham-radio/ham-radio-driver/pull/56)) added the engine, and ham-radio-utils 4.23.0 ([PR #57](https://github.com/springfield-ham-radio/ham-radio-utils/pull/57)) added the schema and protocol lint.
 
 [ADR 0004](./0004-radio-modules-json-only.md) keeps modules JSON-only. [ADR 0007](./0007-mit-license-no-chirp-code.md) keeps third-party driver code out of the tree.
 
@@ -37,34 +37,36 @@ Radios also differ by firmware. On Dec 4, 2026 Bryan decided that a driver may b
 
 | Repo | Release | Notes |
 | --- | --- | --- |
-| ham-radio-api | minor **18.8.0** (shipped) | types only |
+| ham-radio-api | minor **18.8.0** (shipped) | types only; HamBench may bundle **18.9.1** or newer |
 | ham-radio-utils | minor **4.23.0** (shipped) | schema and protocol lint; api `^18.8.0` |
-| ham-radio-driver | minor **3.9.0** (shipped) | engine, gate, guards, and the codec (see Implementation status) |
-| ham-radio-utils | minor **4.24.0** | the codec moves here unchanged |
-| ham-radio-driver | minor **3.10.0** | imports the codec from utils; fixes listed below |
-| ham-radio-utils | minor **4.25.0** | footer-delimited layouts, `minApiVersion` floor, remaining lint checks |
+| ham-radio-driver | minor **3.9.0** (shipped) | engine, gate, guards, codec in-driver |
+| ham-radio-utils | minor **4.24.0** (shipped) | pure codec, checksums, extract moved from driver |
+| ham-radio-driver | minor **3.10.0** / **3.10.1** (shipped) | imports codec from utils; gate and framing fixes below |
+| ham-radio-utils | minor **4.25.0** / **4.26.0** (shipped) | footer-delimited layouts in codec/lint, `minApiVersion` floor, CRC `check` self-test, remaining semantic lint |
+| ham-radio-ui | app release [**#374**](https://github.com/springfield-ham-radio/ham-radio-ui/pull/374) (merged) | firmware mismatch UI, read-only `warn`, write-verify preference |
 | radio-module-template | minor | framed example and validation |
-| ham-radio-docs | no npm | this record, DSL page, vendored schema |
-| ham-radio-ui | app release | bump api, utils and driver together; show the `warn` message |
+| ham-radio-docs | no npm | this record, DSL page, vendored schema (**step 2c**) |
+| ham-radio-driver | minor **3.11.0** (planned) | footer-delimited framing on the serial path |
 
-A config that uses `framing`, `session`, `firmware`, `protect`, or a step `extract`, `retry`, `failWhen`, `framed`, `verify` or `alignment` must set `minApiVersion` to at least **18.8.0**, and the schema validator rejects it otherwise (not yet implemented, see Implementation status). HamBench already compares that field at install time (official catalog and local or beta zips) to the bundled `@springfield/ham-radio-api` package version. The floor means "a HamBench build that bundles driver 3.9.0 or newer", so HamBench bumps api, utils and driver in one change. Loose JSON installs are not checked today. Adding framing to an existing config is a major bump of that config's `version` ([ADR 0006](./0006-per-driver-config-semver.md)).
+A config that uses `framing`, `session`, `firmware`, `protect`, or a step `extract`, `retry`, `failWhen`, `framed`, `verify` or `alignment` must set `minApiVersion` to at least **18.8.0**, and the utils schema validator rejects it otherwise. HamBench compares that field at install time (official catalog and local or beta zips) to the bundled `@springfield/ham-radio-api` package version. The floor means "a HamBench build that bundles driver 3.10.x or newer", so HamBench bumps api, utils and driver in one change. Loose JSON installs are not checked today. Adding framing to an existing config is a major bump of that config's `version` ([ADR 0006](./0006-per-driver-config-semver.md)).
 
 **Out of scope for this record.** Unsolicited frame streams and high-bit encoding (Icom IC-2730A needs a new step type and its own record, per [ADR 0002](./0002-protocol-dsl.md)); CI-V address-byte swap (deferred until a real CI-V radio); choosing a config by detected firmware (a later "detect firmware" button may offer catalog siblings in the same `id.family`); more than one firmware rule per config; firmware flashing; encryption; catalog `family` / `firmware` fields (phase 4: registry whitelist, catalog schema, pack/sync, HamBench grouping).
 
-## Implementation status (2026-12-05)
+## Implementation status (2026-12-18)
 
-**Shipped.** ham-radio-api 18.8.0 (types). ham-radio-driver 3.9.0: framing encode and decode with XOR, CRC presets and `sum8` complements, typed placeholders, `$session`, `extract`, `retry`, `failWhen`, the firmware gate (read warns, write refuses) just before the first memory step, `protect`, `alignment`, write verify with the `verify` option, `getLastSessionInfo`, `ReadOnlyDriverError`, `FirmwareMismatchError`. ham-radio-utils 4.23.0: schema and protocol lint for all of it. Existing UV-5R, TH-F6 and TH-D74 configs still validate and their wire bytes are unchanged.
+**Shipped.**
+
+- **ham-radio-api 18.8.0** — public types (`RadioFraming`, `RadioSession`, `RadioFirmwareRule`, `RadioSessionInfo`, write guards, and related step fields). Newer HamBench builds may bundle **18.9.1** or later; the floor for framed configs remains **18.8.0**.
+- **ham-radio-utils 4.26.0** — vendored `radio-protocol-schema.json` and protocol lint. **4.24.0** moved the pure framing codec (checksums, frame encode/decode, `extract`) from the driver unchanged. **4.26.0** adds footer-delimited layouts (header/payload/footer without a `length` field), enforces `minApiVersion >= 18.8.0` when those features are used, CRC `check` self-test at load, and the remaining semantic lint checks from this record (`retry.attempts` bound, firmware `extract`, `protect` placement, XOR `covers`, and related rules).
+- **ham-radio-driver 3.10.1** — imports the codec from utils; **semver** normalisation on the `version` capture before range checks; anchored `regex` (whole value); refusal **message** template; clears stale receive residue before framed sends; write verify runs after the step `delay`; `getLastSessionInfo` / session metadata. **3.9.0** introduced framing, gate, guards, retry, and `failWhen`. Footer-delimited framing on the live serial path is still **3.11.0** (utils codec and lint already accept the layout).
+- **ham-radio-ui [PR #374](https://github.com/springfield-ham-radio/ham-radio-ui/pull/374)** (merged) — progress title **"Unsupported firmware"** on refusal; session-only read-only banner and disabled writes when a read ends in firmware `warn`; Preferences → Backups **"Verify writes (read back each block)"** toggle, default on, passed as `writeRadio` `options.verify`.
+- **ham-radio-docs (step 2c)** — this ADR status, [Protocol DSL](../protocols/dsl.md) sections, [ADR 0002](./0002-protocol-dsl.md) cross-link, vendored schema at utils **4.26.0**, regenerated [config reference](../config-reference.md).
 
 **Follow-ups (not yet true):**
 
-1. **Codec location (this decision).** 3.9.0 put the codec in the driver. It moves to ham-radio-utils 4.24.0 unchanged, with the same exported names, and driver 3.10.0 imports it. The driver keeps serial I/O, retry, the firmware rule with `semver`, and the wiring. Behaviour must be byte-identical; the existing driver tests pass without edits.
-2. **`minApiVersion` floor** in the utils validator (utils 4.25.0). Until then a framed config with a low `minApiVersion` validates.
-3. **Footer-delimited layouts** (header, payload, footer, no `length` field) for simple CI-V, with `discardEcho`. The shipped codec and lint require a `length` field (utils 4.25.0).
-4. **Gate fixes in the driver** (3.10.0): anchor `regex` to the whole value; normalise the `version` capture before `semver` (`2.01.31` today never matches a semver rule, so write is refused).
-5. **Smaller driver fixes:** run write verify after the step `delay`; set `lastReceivedFrame`; ship `examples/fake-framed-radio.ts`.
-6. **Remaining lint checks** (utils 4.25.0): checksum covering itself, non-contiguous XOR `covers`, custom CRC fields that do not fit `width`, `until` on a framed step, one extract for the firmware variable, regex and range validity, `retry.attempts` upper bound, `protect` inside a segment, CRC `check` self-test.
-7. **HamBench UI** (app release): bump api, utils and driver together; show `FirmwareMismatchError`; mark `warn` images read-only; the write-verify preference.
-8. **Template and docs:** framed example, DSL page, vendored schema.
+1. **Driver footer-delimited serial framing** (driver **3.11.0**) — length-less layouts work in utils for offline fixtures; the driver still expects a `length` field on the wire until that release.
+2. **radio-module-template** — framed example config and validation in the manufacturer template repo.
+3. **Driver example** — ship `examples/fake-framed-radio.ts` in ham-radio-driver if not already on `main`.
 
 ## Options considered
 
@@ -86,9 +88,9 @@ A config that uses `framing`, `session`, `firmware`, `protect`, or a step `extra
 
 ## Consequences
 
-- A framed, checksummed radio (UV-K5 stock firmware) can be described in JSON and, with driver 3.9.0, refuses to write to firmware it was not written for. UV-5R, TH-F6, TH-D74 and TM-D710A configs do not change.
-- Simple CI-V (header plus footer, `discardEcho`) is in scope but not yet possible (follow-up 3). The Icom IC-2730A ([ui#60](https://github.com/springfield-ham-radio/ham-radio-ui/issues/60)) is **not** unblocked: it still needs a receive-only stream step and high-bit encoding. Sniffer frame decoding comes after a stock hardware read (decided Dec 4 2026).
+- A framed, checksummed radio (UV-K5 stock firmware) can be described in JSON; with driver **3.10.1** and utils **4.26.0**, HamBench refuses writes to firmware the config was not written for and warns on read mismatch. UV-5R, TH-F6, TH-D74 and TM-D710A configs do not change.
+- Simple CI-V (header plus footer, `discardEcho`) is described in utils **4.26.0**; driver serial support lands in **3.11.0**. The Icom IC-2730A ([ui#60](https://github.com/springfield-ham-radio/ham-radio-ui/issues/60)) is **not** unblocked: it still needs a receive-only stream step and high-bit encoding. Sniffer frame decoding comes after a stock hardware read (decided Dec 4 2026).
 - A config that uses these features cannot be installed in a HamBench older than the floor. Older engines ignore unknown top-level keys, so the `minApiVersion` check is what keeps `firmware` and `protect` from being skipped.
-- `warn` is logged and recorded until the HamBench UI shows it and marks the image read-only; refusal is `FirmwareMismatchError`. Write verify is a global Preferences → Backups toggle, default on, passed as `options.verify`.
+- Read `warn` is shown in the UI, logged, and leaves the session image read-only until disconnect; refusal is `FirmwareMismatchError`. Write verify follows the global Preferences → Backups toggle (default on).
 - Module authors writing a firmware-specific config set `firmware`, record the firmware they tested on, and use `id.family` only for catalog grouping.
-- Documentation: [Protocol DSL](../protocols/dsl.md) gains Framing, Session and extract, Retry and failWhen, Firmware gate and Write guards; [ADR 0002](./0002-protocol-dsl.md) points here; the vendored schema and config reference are refreshed. Requires api **18.8.0**, utils **4.25.0** and driver **3.10.0** once those ship.
+- Documentation: [Protocol DSL](../protocols/dsl.md), [ADR 0002](./0002-protocol-dsl.md), vendored schema and config reference at utils **4.26.0**.

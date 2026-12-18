@@ -22,6 +22,7 @@ The HamBench ecosystem uses JSON languages to describe clone-style serial I/O an
 - **Placeholders**: `$address`, `$chunkSize`, `$length`, `$data` are filled in at runtime.
 - **Write extras**: optional `chunkSize`, `delay`, and `skip` on a `write` step (UV-5R clone uses 16-byte blocks).
 - **Read extras**: optional `delay` after each accepted chunk (Kenwood TM-D710A clone at 57600).
+- **Framing and firmware gate** (api **18.8.0**, utils **4.26.0**, driver **3.10.1**): config-level `framing` wraps step payloads; `session` / `extract` / `$session` / `$var.*`; `firmware` gates memory I/O; write `protect`, `alignment`, and `verify`. Details in the [Protocol DSL](./dsl#framing).
 
 ## Memory-Map DSL (settings)
 
