@@ -3,6 +3,8 @@ name: Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 13 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,8 @@ jobs:
       - run: yarn install --immutable
       - uses: actions/configure-pages@v6
       - run: yarn build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .vitepress/dist
