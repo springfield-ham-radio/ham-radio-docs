@@ -165,10 +165,10 @@ Optional fields:
 | Field | Meaning |
 | --- | --- |
 | `chunkSize` | Override `memoryConfig.chunkSize` for this write |
-| `delay` | Milliseconds to wait after the chunk exchange and, when `verify` is set, after that re-read |
+| `delay` | Milliseconds to wait after the chunk exchange; when `verify` is set, verify runs after this `delay` |
 | `skip` | Inclusive radio-address ranges that must not be uploaded per step (silent chunk drop) |
 | `alignment` | Chunk start address and length must both be multiples of this value. A bad chunk throws `WriteAlignmentError` when the write plan is built |
-| `verify` | After the chunk exchange and before `delay`, optional re-read `send`/`expect` to compare `$data`. Inherits `framed` and `retry` from the write step. A mismatch throws `WriteVerifyError`. See [Write verify](#write-verify) |
+| `verify` | After the chunk exchange and the write step `delay`, optional re-read `send`/`expect` to compare `$data`. Inherits `framed` and `retry` from the write step. A mismatch throws `WriteVerifyError`. See [Write guards](#write-guards) |
 | `retry` | Per-chunk retry policy (same shape as on exchanges) |
 | `framed` | When `false`, raw bytes for this step |
 
@@ -478,7 +478,7 @@ Configs that use `framing`, `session`, `firmware`, `protect`, or step `extract` 
 }
 ```
 
-The driver runs verify when the step defines `verify` and `writeRadio` was not called with `{ verify: false }`. HamBench Preferences → Backups **"Verify writes (read back each block)"** (default **on**) passes that flag as `options.verify`. A mismatch throws `WriteVerifyError`. The re-read uses the write step's `framed` and `retry`, runs after the chunk exchange, then the write step `delay` runs.
+The driver runs verify when the step defines `verify` and `writeRadio` was not called with `{ verify: false }`. HamBench Preferences → Backups **"Verify writes (read back each block)"** (default **on**) passes that flag as `options.verify`. A mismatch throws `WriteVerifyError`. For each chunk: write exchange, then the write step `delay`, then the verify re-read (using the write step's `framed` and `retry`).
 
 ## Quansheng UV-K5 (stock, framed sketch)
 
