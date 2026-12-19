@@ -11,7 +11,7 @@ Most programming cables are USB–serial adapters. HamBench labels the chipset i
 | FTDI (`0x0403`) | FTDI | Widely supported; drivers are built into macOS and current Linux. Windows may need [FTDI VCP](https://ftdichip.com/drivers/vcp-drivers/) if the port never appears. |
 | WCH (`0x1A86`) | CH340 / CH341 | Common on inexpensive cables. macOS and Linux usually work without an extra driver. On Windows, install the [WCH driver](https://www.wch.cn/downloads/CH341SER_EXE.html) if Device Manager shows an unknown device. |
 | Silicon Labs (`0x10C4`) | CP210x | Built into macOS and Linux. On Windows, install [CP210x VCP](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers) if needed. |
-| Prolific (`0x067B`) | PL2303 | On **Windows 11**, some PL2303 adapters stop working after a driver update. In **Device Manager**, the port may show **This device cannot start. (Code 10)**. Try an FTDI or CH340 cable, or an older Prolific driver build from Prolific’s site—not a “counterfeit” label in Device Manager. macOS and Linux use their own drivers and are less affected. |
+| Prolific (`0x067B`) | PL2303 | On **Windows 11**, some PL2303 adapters are blocked by the Windows driver and show **This device cannot start. (Code 10)** in **Device Manager**. Try an FTDI or CH340 cable, or an older Prolific driver build. macOS and Linux use built-in drivers and are less affected. |
 | STMicro (`0x0483`) | USB CDC | Often built-in on boards; behaves like a generic USB serial device. |
 
 A cable that works for charging only, or a loose micro-USB connector, will never show a serial port. Try another USB socket on the computer (directly on the PC, not through an unpowered hub).
@@ -79,8 +79,8 @@ Save a log if the failure repeats; see [Save a serial log](#serial-debug-log).
 
 ## Linux {#linux}
 
-- Programming cables usually appear as **`/dev/ttyUSB0`**, **`/dev/ttyACM0`**, or similar. HamBench hides **`/dev/tty.*`** Bluetooth twins the same way as on macOS when applicable.
-- **Group membership:** opening the port requires the `dialout` group. Follow [Linux serial port](/guide/getting-started#linux-serial-port) (add user, reboot, replug). Do not duplicate those steps here—use that section as the source of truth.
+- Programming cables usually appear as **`/dev/ttyUSB0`**, **`/dev/ttyACM0`**, or similar.
+- **Group membership:** opening the port requires the `dialout` group. See [Linux serial port](/guide/getting-started#linux-serial-port).
 - **udev:** if permissions still fail after `dialout`, a custom udev rule can set `MODE="0660", GROUP="dialout"` for your adapter’s `idVendor`/`idProduct`. That is optional; most installs only need `dialout` and a reboot.
 
 ## Save a serial log {#serial-debug-log}
