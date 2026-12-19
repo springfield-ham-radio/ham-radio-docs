@@ -73,7 +73,7 @@ A programming cable shows up as `/dev/ttyUSB0`, or another `ttyUSB` or `ttyACM` 
 sudo usermod -aG dialout "$USER"
 ```
 
-Reboot so the desktop session picks up the new group. Plug the cable in again, then select that port for Read or Write.
+Reboot so the desktop session picks up the new group. Plug the cable in again, then select that port for Read or Write. For other serial errors (missing port, timeout, cable chipsets), see [Radio won't connect](/guide/radio-wont-connect).
 
 ## First launch
 

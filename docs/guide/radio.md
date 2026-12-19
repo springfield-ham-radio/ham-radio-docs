@@ -24,7 +24,7 @@ Until a memory is loaded, a radio card offers **Read from Radio** and **Open Mem
 
 Write uses the radio on that card. Read and Write open on the card's saved serial port and let you choose a different one. Baud rate comes from the radio in Preferences. **Radio → Read from Radio…** and **Radio → Write to Radio…** use the card you last clicked. With no card open, **Read from Radio…** opens the guest clone flow above.
 
-On Linux, select `/dev/ttyUSB0` after a reboot that puts your user in the `dialout` group. See [Linux serial port](/guide/getting-started#linux-serial-port).
+On Linux, select `/dev/ttyUSB0` after a reboot that puts your user in the `dialout` group. See [Linux serial port](/guide/getting-started#linux-serial-port). If connect still fails, see [Radio won't connect](/guide/radio-wont-connect).
 
 **Preferences → Serial ports** hides common macOS system devices from port lists. You can add extra names to hide. You can also give a system port a name, such as `usbserial-A50285BI` as "Kenwood cable". Read, Write, CAT, saved radios, and Sniffer show that name in the serial port selector. The system name stays on the menu item so you can still tell adapters apart.
 
@@ -40,7 +40,7 @@ macOS **Dock → Quit**, and logging out or shutting down the OS, quit without t
 
 ## CAT-busy ports
 
-While a [CAT](/guide/cat) session holds a serial port, Read and Write will not use that port. The dialogs label CAT-busy ports. Disconnect that session, or pick another adapter.
+While a [CAT](/guide/cat) session holds a serial port, Read and Write will not use that port. The dialogs label CAT-busy ports. Disconnect that session, or pick another adapter. See [Port busy](/guide/radio-wont-connect#port-busy).
 
 ## Debug
 

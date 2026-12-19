@@ -99,6 +99,7 @@ export default withMermaid(defineConfig({
             { text: 'Install radios', link: '/guide/install-radios' },
             { text: 'Install a beta driver', link: '/guide/beta-driver' },
             { text: 'Read and write memory', link: '/guide/radio' },
+            { text: "Radio won't connect", link: '/guide/radio-wont-connect' },
             { text: 'Live CAT', link: '/guide/cat' },
             { text: 'Station log', link: '/guide/log' },
             { text: 'Channel library', link: '/guide/channels' },
