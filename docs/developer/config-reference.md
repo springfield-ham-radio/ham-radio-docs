@@ -15,7 +15,7 @@ Step behavior is [Protocol DSL](/developer/protocols/dsl). Memory-map behavior i
 
 <!-- generated:protocol -->
 
-Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `44d4f91273bf5ec7b21be1ef0db7560bea4330e3`.
+Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `e3a778f533c983054c259ab9e9bbabfdb8c98ad0`.
 
 Radio Protocol DSL Schema. Schema for defining radio communication protocols as send/expect exchanges
 
@@ -923,7 +923,7 @@ A new radio starts `version` at `1.0.0`. Bump that field when the config or a fi
 
 <!-- generated:memory-map -->
 
-Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `44d4f91273bf5ec7b21be1ef0db7560bea4330e3`.
+Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `e3a778f533c983054c259ab9e9bbabfdb8c98ad0`.
 
 Radio Memory-Map DSL Schema. Schema for defining radio EEPROM settings layout as JSON (Chirp MEM_FORMAT as data)
 

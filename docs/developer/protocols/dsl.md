@@ -50,7 +50,7 @@ Protocol steps live on the radio config next to serial and memory settings:
 
 `onError` is optional. Omit it or leave a key as `[]` for no cleanup (see [onError](#onerror) below).
 
-Optional link-layer fields shipped in ham-radio-api **18.8.0**, ham-radio-utils **4.23.0**, and ham-radio-driver **3.9.0**. Set `minApiVersion` to **18.8.0** so HamBench's install check compares it with the bundled API:
+Optional link-layer fields shipped in ham-radio-api **18.8.0**, ham-radio-utils **4.26.0**, and ham-radio-driver **3.10.1**. Set `minApiVersion` to **18.8.0** so HamBench's install check and the utils validator accept the config (HamBench may bundle API **18.9.1** or newer):
 
 | Field | Meaning |
 | --- | --- |
@@ -90,8 +90,8 @@ Top-level exchanges (not `read.ack` or `onError` cleanup) may also set:
 | Field | Meaning |
 | --- | --- |
 | `extract` | Copy slices of the **decoded** reply payload (or the raw reply when the step is not framed) into `var.<name>` for the rest of the session. In an array `expect` that includes `$data`, `extract` runs on the matched `$data` span. See [Firmware gate](#firmware-gate). |
-| `retry` | Try the same request `attempts` times in total (the first try counts). `on` defaults to `["timeout", "mismatch"]`. A `FrameDecodeError` counts as `mismatch`. Optional `delayMs` waits before a retry. `KnownFailureReplyError`, firmware refusal, write-guard errors, cancel, and a closed port are not retried. A retry clears the receive buffer and the frame decoder, then sends the same bytes again. |
-| `failWhen` | Checked before `expect`. If the decoded payload starts with `prefix` (**literal bytes only**), throw `KnownFailureReplyError` with `message` |
+| `retry` | See [Retry and failWhen](#retry-and-failwhen). |
+| `failWhen` | See [Retry and failWhen](#retry-and-failwhen). |
 | `framed` | When `false`, send/receive raw bytes for this step even if the config defines `framing` |
 
 ### Byte tokens
@@ -165,10 +165,10 @@ Optional fields:
 | Field | Meaning |
 | --- | --- |
 | `chunkSize` | Override `memoryConfig.chunkSize` for this write |
-| `delay` | Milliseconds to wait after the chunk exchange and, when `verify` is set, after that re-read |
+| `delay` | Milliseconds to wait after the chunk exchange; when `verify` is set, verify runs after this `delay` |
 | `skip` | Inclusive radio-address ranges that must not be uploaded per step (silent chunk drop) |
 | `alignment` | Chunk start address and length must both be multiples of this value. A bad chunk throws `WriteAlignmentError` when the write plan is built |
-| `verify` | After the chunk exchange and before `delay`, optional re-read `send`/`expect` to compare `$data`. Inherits `framed` and `retry` from the write step. A mismatch throws `WriteVerifyError`. See [Write verify](#write-verify) |
+| `verify` | After the chunk exchange and the write step `delay`, optional re-read `send`/`expect` to compare `$data`. Inherits `framed` and `retry` from the write step. A mismatch throws `WriteVerifyError`. See [Write guards](#write-guards) |
 | `retry` | Per-chunk retry policy (same shape as on exchanges) |
 | `framed` | When `false`, raw bytes for this step |
 
@@ -377,7 +377,7 @@ When `framing` is set, steps describe the **payload** only. The driver wraps `se
 | Layout `type` | Role |
 | --- | --- |
 | `const` | Fixed bytes (`bytes` token array) |
-| `length` | `size` (1–4), `endianness` (default `little`), `counts` (field ids), optional `adjust`. A layout without `length` is rejected by the driver and by the utils lint |
+| `length` | `size` (1–4), `endianness` (default `little`), `counts` (field ids), optional `adjust`. Omit `length` for **footer-delimited** layouts (header `const`, `payload`, footer `const`) — supported in utils **4.26.0** codec and lint; live serial framing in the driver ships in **3.11.0** |
 | `payload` | Exactly one payload field — step `send` / `expect` |
 | `checksum` | `algorithm`, `covers`, `endianness` (little-endian bytes unless `big`) computed on the cleartext, before XOR |
 
@@ -392,11 +392,11 @@ Optional `transforms` are `xor` only: a repeating `key`, `covers` (field ids), a
 | `maxFrameBytes` | none | Reject a frame whose **total** size (all layout fields) exceeds this; checked on decode and encode |
 | `discardEcho` | `false` | Drop a received frame whose raw bytes equal the last frame sent |
 
-Checksum presets are `crc16-xmodem`, `crc16-ibm-3740`, `crc16-kermit`, `crc16-modbus`, `crc16-arc`, `crc8-smbus`, `sum8`, and `xor8`. A custom algorithm is `{ "crc": { width, poly, init, refIn, refOut, xorOut, check? } }` or `{ "sum8": { "complement": "ones" | "twos" } }`. The `"sum8"` preset is the plain sum (`{ "sum8": {} }` is the same shape with no complement). When `check` is set, the codec self-tests the algorithm against that catalogue value at load.
+Checksum **presets** are `crc16-xmodem`, `crc16-ibm-3740`, `crc16-kermit`, `crc16-modbus`, `crc16-arc`, `crc8-smbus`, `sum8`, and `xor8`. A **custom** algorithm is `{ "crc": { width, poly, init, refIn, refOut, xorOut, check? } }` (Rocksoft parameters) or `{ "sum8": { "complement": "ones" | "twos" } }`. The `"sum8"` preset is shorthand for `{ "sum8": {} }`. When `check` is set on a custom `crc`, utils **4.26.0** self-tests the implementation against that catalogue value at load (encode always computes the checksum on send).
 
 `framing` applies to exchanges, `read`, `write`, and `onError` unless a step sets `"framed": false` (wake-up bytes, baud probes).
 
-## Session
+## Session and extract
 
 ```json
 "session": {
@@ -405,11 +405,9 @@ Checksum presets are `crc16-xmodem`, `crc16-ibm-3740`, `crc16-kermit`, `crc16-mo
 }
 ```
 
-`value` may be `"random"` or a fixed byte array. `$session` expands to those token bytes for the read or write run. The driver creates the frame codec and the token in `ensureSession`, which `executeProtocol` calls; a context that already has them is reused. `idleTimeoutMs` is not a per-byte parser timeout. Before each exchange attempt the driver throws `ProgrammingModeIdleError` when the gap since session start, or since the last accepted reply, is longer than that window.
+`session.token.value` may be `"random"` or a fixed byte array. `$session` expands to those token bytes for the whole `readMemory` or `writeMemory` run. The driver creates the frame codec and the token in `ensureSession`; a context that already has them is reused. `idleTimeoutMs` is not a per-byte parser timeout: before each exchange attempt the driver throws `ProgrammingModeIdleError` when the gap since session start, or since the last accepted reply, exceeds that window.
 
-## Firmware gate
-
-**Extract** on an exchange (payload slices after framing decode):
+On an exchange, optional `extract` copies slices of the **decoded** reply payload (or the raw reply when the step is not framed) into `var.<name>` for later placeholders and the firmware gate:
 
 ```json
 "extract": {
@@ -417,9 +415,33 @@ Checksum presets are `crc16-xmodem`, `crc16-ibm-3740`, `crc16-kermit`, `crc16-mo
 }
 ```
 
-Types: `ascii`, `bytes`, `hex`, or an integer width. Omit `length` to take bytes from `offset` through the end of the payload. Values are stored as `var.<name>` and exposed in driver session info.
+`extract` types are `ascii`, `hex`, `bytes`, or an integer width from the typed-placeholder set. `trim: "nul"` strips trailing NULs on `ascii` extracts. Omit `length` to take from `offset` through the end of the payload. In an array `expect` that includes `$data`, `extract` runs on the matched `$data` span. Values are also copied into `RadioSessionInfo.extracts` for `getLastSessionInfo()`.
 
-**Rule** at config level:
+Do not confuse exchange `extract` with the TH-D74 top-level `capture` list used by sniffer comparison — that field is unrelated.
+
+## Retry and failWhen
+
+`retry` re-sends the **same** request bytes (idempotent handshakes and reads; avoid retry on side-effecting writes unless the radio tolerates duplicates):
+
+```json
+"retry": { "attempts": 3, "delayMs": 50, "on": ["timeout", "mismatch"] }
+```
+
+`attempts` is the total tries including the first (utils lint rejects values above **10**). `on` defaults to `["timeout", "mismatch"]`; a `FrameDecodeError` counts as `mismatch`. Optional `delayMs` waits before each retry. Each attempt clears the receive buffer and the frame decoder, then sends again. When the last attempt fails, the original error is rethrown unchanged.
+
+`failWhen` is an array of fast-fail rules checked **before** `expect` on the decoded payload (framed or raw). Matching prefixes never retry:
+
+```json
+"failWhen": [
+  { "prefix": ["0x18", "0x05"], "message": "The radio is in firmware update mode." }
+]
+```
+
+`prefix` is **literal bytes only**. A match throws `KnownFailureReplyError` with `message`. Firmware refusal, write-guard errors, cancel, and a closed port are never retried either.
+
+## Firmware gate
+
+Config-level **rule** (after an earlier step `extract`s `firmware.variable`):
 
 ```json
 "firmware": {
@@ -431,19 +453,23 @@ Types: `ascii`, `bytes`, `hex`, or an integer width. Omit `length` to take bytes
 }
 ```
 
-`match` may be `{ "exact": ["…"] }`, `{ "prefix": "…" }` or a list of prefixes, or `{ "regex": "…", "semver": ">=7.0.0 <7.1.0" }`. `regex` is an unanchored `RegExp.exec` search: a match anywhere in the string passes. With `semver`, the `version` named group (or the first capture) is passed to the semver package unchanged, so a value such as `2.01.31` is not a match. The check runs just before the first `read`, `write`, `catRead`, or `catWrite` step.
+`match` may be `{ "exact": ["…"] }`, `{ "prefix": "…" }` or a list of prefixes, or `{ "regex": "…", "semver": ">=7.0.0 <7.1.0" }`. `regex` must match the **whole** captured string. With `semver`, the `version` named group (or the first capture) is **normalised** first (numeric segments, leading zeros stripped, so `2.01.31` becomes `2.1.31`) before the semver range check. The gate runs just before the first `read`, `write`, `catRead`, or `catWrite` step in the operation.
 
-- Write mismatch always throws `FirmwareMismatchError`, and `onError` cleanup runs.
-- Read `warn` (default when `onMismatch.read` is omitted) completes, logs a warning, and records the mismatch in `getLastSessionInfo()`.
+- Write mismatch always throws `FirmwareMismatchError` (uses `message` with `{value}`); `onError` cleanup runs.
+- Read **`warn`** (default when `onMismatch.read` is omitted) completes, logs a warning, and records the outcome in `getLastSessionInfo().firmware`. HamBench ([ui#374](https://github.com/springfield-ham-radio/ham-radio-ui/pull/374)) shows a session-only read-only banner, disables writes for that session, and uses progress title **"Unsupported firmware"** on refusal.
 - `refuse` throws on read; `allow` continues silently.
 - Missing extract for `firmware.variable` throws `FirmwareCaptureMissingError`.
 - Empty `writeMemory: []` throws `ReadOnlyDriverError` (`READ_ONLY_DRIVER`) before any write step.
 
-Omit `firmware` for no gate.
+Configs that use `framing`, `session`, `firmware`, `protect`, or step `extract` / `retry` / `failWhen` / `framed` / `verify` / `alignment` must set `minApiVersion` to at least **18.8.0**; utils **4.26.0** rejects lower values. Omit `firmware` for no gate.
 
-Do not confuse exchange `extract` with the TH-D74 top-level `capture` list used by sniffer comparison — that field is unrelated.
+## Write guards
 
-## Write verify
+**Protected ranges** — `memoryConfig.protect` lists inclusive EEPROM ranges that must never be uploaded (unlike write `skip`, which silently drops chunks). A planned chunk that touches a protected byte throws `ProtectedRangeWriteError` before any step runs.
+
+**Alignment** — per-write-step `alignment` requires chunk start and length to be multiples of that value; otherwise `WriteAlignmentError` when the write plan is built.
+
+**Verify** — per-write-step optional re-read after each chunk:
 
 ```json
 "verify": {
@@ -452,7 +478,7 @@ Do not confuse exchange `extract` with the TH-D74 top-level `capture` list used 
 }
 ```
 
-The driver runs verify when the step defines `verify` and `writeRadio` was not called with `{ verify: false }`. The call is `writeRadio(path, data, progress, options)`. Omitting `options.verify` leaves verify enabled. The re-read uses the write step's `framed` and `retry`, then `delay` runs.
+The driver runs verify when the step defines `verify` and `writeRadio` was not called with `{ verify: false }`. HamBench Preferences → Backups **"Verify writes (read back each block)"** (default **on**) passes that flag as `options.verify`. A mismatch throws `WriteVerifyError`. For each chunk: write exchange, then the write step `delay`, then the verify re-read (using the write step's `framed` and `retry`).
 
 ## Quansheng UV-K5 (stock, framed sketch)
 
@@ -542,7 +568,7 @@ Sketch; not a shipped config. Disjoint segments tile 8192 bytes. Set `minApiVers
 }
 ```
 
-Not shipped in driver 3.9.0 and utils 4.23.0: a firmware regex that must match the whole value, normalising versions such as `2.01.31` before the semver check, frames with no `length` field, a validator rule that `minApiVersion` is at least 18.8.0, and moving the framing codec into ham-radio-utils. See [ADR 0014](/developer/adr/0014-protocol-framing-firmware-gate.md).
+This sketch is not a shipped catalog module. See [ADR 0014](/developer/adr/0014-protocol-framing-firmware-gate.md) for release history and remaining driver work (footer-delimited serial framing in **3.11.0**).
 
 ## Execution
 
