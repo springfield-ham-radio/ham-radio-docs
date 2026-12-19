@@ -20,6 +20,7 @@ Decisions that change a layer, a runtime, or a public contract live here. Each r
 | [ADR 0014](./0014-protocol-framing-firmware-gate.md) | Accepted | Protocol framing and firmware gate |
 | [ADR 0015](./0015-beta-channel-in-module-catalog.md) | Accepted | Beta channel in the module catalog |
 | [ADR 0016](./0016-user-facing-release-notes.md) | Accepted | User-facing release notes |
+| [ADR 0017](./0017-dcs-polarity-on-radio-tone.md) | Accepted | DCS polarity on RadioTone |
 
 ## Repository ADRs
 
