@@ -852,17 +852,17 @@ From [`configs/kenwood-th-d74.json`](https://github.com/springfield-ham-radio/ra
 
 A new command family needs a driver change in `@springfield/ham-radio-driver`, not a new key invented in the module.
 
-### `readMessage` and `writeMessage`
+### `readMessage`, `writeMessage`, and `catMessage`
 
-Optional setup text HamBench shows before Read or Write. `validateRadioDialogMessage` in `@springfield/ham-radio-api`:
+Optional setup text HamBench shows before Read, Write, or CAT, such as the cable or port to use. Each one is a `RadioDialogMessage`. `catMessage` is optional; when it is omitted, the CAT dialog shows `readMessage`. `validateRadioDialogMessage` in `@springfield/ham-radio-api`:
 
 | Field | Rule |
 | --- | --- |
 | `title` | Plain text, required when the object is present, trimmed, 1–80 characters |
-| `body` | Plain text, required when the object is present, trimmed, 1–600 characters. Newlines are kept |
+| `body` | Optional plain text, trimmed, 1–600 characters when present. Newlines are kept. Omit it for a single-line hint that shows only the title |
 | `severity` | `"info"` or `"warning"`. Omit it for info |
 
-TH-D74 sets both messages. UV-5R omits them. Control characters other than tab and newline are rejected.
+TH-D74 sets `readMessage` and `writeMessage`. UV-5R omits them. Control characters other than tab and newline are rejected.
 
 ## Sample config
 
