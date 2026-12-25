@@ -72,6 +72,15 @@ A sparse buffer whose length covers the highest segment end address (`8192` for 
 
 Optional on a struct: `count` + `stride` for repeated records; `groupSize` + `groupPad` when records are packed into clone blocks with padding (Kenwood TH-D74: 6 × 40-byte memories + 16 pad = 256); `emptyWhen` / `clearEmpty` for channel occupancy. Kenwood TM-D710A memories are a flat 16-byte stride at `0x1700` (no group padding).
 
+## Struct display metadata
+
+A struct may declare optional `ui: { label?, group? }`. This is display-only: it does not affect EEPROM layout or the codec.
+
+- `label` is shown in the Driver tab Settings rail. When it is absent or blank, the rail shows the struct `id`.
+- `group` overrides prefix grouping. It is a Settings rail group id (`radio`, `dtmf`, `repeater`, `pm`, `aprs`, `sky`, `other`). When absent, the UI groups by struct id prefix.
+
+A map that declares struct `ui` must set `minApiVersion` to 18.13.0 or the API version that first contains it. Maps without struct `ui` are unchanged. See [ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-struct-display-metadata-2026-12-25).
+
 ## Fields
 
 Sequential layout from `seek`. Bitfields pack **MSB-first** within a byte (Chirp bitwise style).
