@@ -1230,6 +1230,15 @@ Extra fields are rejected.
 | `value` |  | value |  |
 | `ui` |  | ui |  |
 
+#### structUi
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `label` |  | string, min length 1 |  |
+| `group` |  | string, min length 1 |  |
+
 #### struct
 
 Required: `id`, `seek`, `fields`.
@@ -1247,5 +1256,6 @@ Extra fields are rejected.
 | `groupPad` |  | integer, min 0 |  |
 | `emptyWhen` |  | emptyWhen |  |
 | `clearEmpty` |  | boolean |  |
+| `ui` |  | structUi |  |
 
 <!-- /generated:memory-map -->

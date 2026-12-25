@@ -310,6 +310,14 @@
       },
       "additionalProperties": false
     },
+    "structUi": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "group": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
     "struct": {
       "type": "object",
       "required": ["id", "seek", "fields"],
@@ -326,7 +334,8 @@
         "groupSize": { "type": "integer", "minimum": 1 },
         "groupPad": { "type": "integer", "minimum": 0 },
         "emptyWhen": { "$ref": "#/definitions/emptyWhen" },
-        "clearEmpty": { "type": "boolean" }
+        "clearEmpty": { "type": "boolean" },
+        "ui": { "$ref": "#/definitions/structUi" }
       },
       "additionalProperties": false
     }
