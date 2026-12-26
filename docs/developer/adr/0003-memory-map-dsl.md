@@ -5,6 +5,8 @@
 
 **Later decision.** Optional `profiles?: RadioMemoryMapProfile[]` on `RadioMemoryMap` scopes repeating structs to a named slot selector. See [Amendment: optional profiles](#amendment-optional-profiles-2026-12-20). Maps that omit `profiles` keep the original Settings UI.
 
+**Later decision.** Optional `ui?: { label?: string; group?: string }` on a memory-map struct is display metadata for the Driver tab Settings rail. See [Amendment: struct display metadata](#amendment-struct-display-metadata-2026-12-25). Maps that omit struct `ui` keep showing struct ids.
+
 ## Context
 
 After the Protocol DSL reads or writes named memory segments, HamBench must interpret the byte image as channels and radio-wide settings. Radio modules ship a JSON memory map next to the protocol config. A generic codec in [ham-radio-utils](https://github.com/springfield-ham-radio/ham-radio-utils) ([`memory-map-codec.ts`](https://github.com/springfield-ham-radio/ham-radio-utils/blob/main/src/memory/memory-map-codec.ts), [`radio-memory-map-schema.json`](https://github.com/springfield-ham-radio/ham-radio-utils/blob/main/src/schemas/radio-memory-map-schema.json)) decodes and encodes that layout so new radios do not need a hand-written TypeScript decoder.
@@ -13,7 +15,7 @@ CHIRP and other tools use different on-disk image layouts for some models. HamBe
 
 ## Decision
 
-**Memory-Map DSL.** Layout is JSON: `structs`, optional `groups` for Settings UI, optional `profiles` for indexed slot groups, `channelBindings` to portable [`RadioChannel`](https://github.com/springfield-ham-radio/ham-radio-api), and field `ui` metadata (`group`, `subgroup`, `menu`, `order`, widgets).
+**Memory-Map DSL.** Layout is JSON: `structs`, optional `groups` for Settings UI, optional `profiles` for indexed slot groups, `channelBindings` to portable [`RadioChannel`](https://github.com/springfield-ham-radio/ham-radio-api), field `ui` metadata (`group`, `subgroup`, `menu`, `order`, widgets), and optional struct `ui` display metadata (`label`, `group`).
 
 **Addresses and buffers.** Addresses in the map are radio-native, not Chirp image offsets. The driver may pack segments into a contiguous buffer or keep a sparse image; encode **patches in place** without wiping unread bytes or changing image size. See [Memory-Map DSL](/developer/protocols/memory-map) for packed vs sparse rules.
 
@@ -67,3 +69,14 @@ interface RadioMemoryMapProfile {
 - When `activeField` is set, it supplies the default selected slot on load and marks that slot as active.
 - When `nameSource` is set, the UI appends the user's custom slot name (for example `PM1 · APRS`). `startIndex` is the slot index that `nameSource` entry `0` labels.
 - Radios without `profiles` are unaffected.
+
+## Amendment: struct display metadata (2026-12-25)
+
+**Optional `ui` on a struct.** A memory-map struct may declare `ui?: { label?: string; group?: string }`:
+
+- `label` is the human-readable struct name shown in the Driver tab Settings rail. When absent or blank, the UI shows the struct `id`.
+- `group` is the Settings rail group id (`radio`, `dtmf`, `repeater`, `pm`, `aprs`, `sky`, `other`). When absent, the UI groups by struct id prefix. An unknown id shows under Other.
+
+Struct `ui` is display metadata only. It does not change EEPROM layout, decode or encode. The key sits under `ui`, like field display metadata, and matches the Driver rail redesign Bryan approved on Dec 23, 2026.
+
+Ships in ham-radio-api 18.13.0 and ham-radio-utils 4.29.0. Because `definitions.struct` sets `additionalProperties: false`, a map that declares struct `ui` must set `minApiVersion` to 18.13.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Maps without struct `ui` are unchanged.
