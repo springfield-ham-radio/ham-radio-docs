@@ -5,7 +5,7 @@ A radio module config is one `configs/<model>.json` file. [Build a radio driver]
 Two checks apply, and they are not the same list:
 
 - `SchemaValidator.validateRadioProtocol` in `@springfield/ham-radio-utils` compiles `src/schemas/radio-protocol-schema.json`. The root object does **not** set `additionalProperties: false`, so fields that the schema does not name are still accepted. After the schema check, the validator requires `serialConfig.baudRate` to be a member of `serialConfig.baudRates` when that array is present.
-- `validateConfiguration` in `@springfield/ham-radio-registry` requires `id.model`, `serialConfig`, `memoryConfig`, a non-empty `readMemory`, a non-empty `writeMemory`, and `settingsSchema`. It also checks `readMessage` and `writeMessage` when they are present. It does not reject unknown fields, and it does not require `minApiVersion`.
+- `validateConfiguration` in `@springfield/ham-radio-registry` requires `id.model`, `serialConfig`, `memoryConfig`, a non-empty `readMemory`, a non-empty `writeMemory`, and `settingsSchema`. It also checks `readMessage`, `writeMessage`, and `catMessage` when they are present. It does not reject unknown fields, and it does not require `minApiVersion`.
 
 `yarn pack:release` in the manufacturer repo requires `minApiVersion`, `id.model`, `id.name`, and `version`, and it requires the file name to be `configs/<id.model>.json`.
 
