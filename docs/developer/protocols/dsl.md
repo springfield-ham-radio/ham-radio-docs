@@ -132,23 +132,22 @@ JSON cannot use `0x50` as a number. Prefer `"0x50"` or `"S"` over decimal `80` /
 | `{ "prefix": ["0x15", "0x05"] }` | Decoded payload must start with these **literal** tokens (no placeholders); total payload length comes from the frame reader (**framed** configs only) |
 | `["X", "$address", "$length", "$data"]` | Pattern match: literals must match; `$…` are slots |
 
-`$length` in `expect` sizes `$data` from the reply. A **typed** `$length` reads its full width and **subtracts** the offset to size `$data` (a reply of `14 00` with `$length:u16le+4` gives 16 data bytes). If no `$length` appears before `$data` in a **chunked** `read` or `write` step, `$data` uses the current chunk size.
+`$length` in `expect` sizes `$data` from the reply. An **untyped** `$length` reads one byte and sets the `$data` length from that byte. If a typed `$length` came earlier, the untyped byte must equal that value's low byte (it is not compared to the planned chunk length), and `$data` is then sized from the untyped byte. A **typed** `$length` reads its full width and **subtracts** the offset to size `$data` (a reply of `14 00` with `$length:u16le+4` gives 16 data bytes). If no `$length` appears before `$data`, `$data` uses the current chunk size.
 
-**Chunked read/write.** An **untyped** `$length` in `read.expect` or `write.send`/`expect` reads one byte and sets the `$data` length from that byte. If a typed `$length` came earlier in the same pattern, the untyped byte must equal that value's low byte (it is not compared to the planned chunk length), and `$data` is then sized from the untyped byte.
-
-**Top-level unframed exchange.** On a top-level `exchange` (not inside `read.ack` or `onError`) with `"framed": false` or no config framing, when `expect` is a literal prefix followed by a single untyped `"$length"` and `"$data"` last — for example `["V", "0x01", "$length", "$data"]` — the driver reads through the length byte, verifies the literals, then reads exactly that many bytes for `$data` under the same step `timeout`. Bytes received after `$data` stay as residue. See [ADR 0002](/developer/adr/0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29). Configs that use this handshake shape must set `minApiVersion` to **18.14.0** or the api version that first contains it; `protocolLintErrors()` enforces the floor. Requires ham-radio-driver **3.11.0** or the version that first implements it.
+A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last token reads through the length byte, checks the literals, then reads that many bytes under the same `timeout`. Extra received bytes are kept as residue. Chunked `read` and `write` steps keep their behavior. `extract` runs on the `$data` span, so offsets start at `0`; omit `length` to take the whole reply:
 
 ```json
 {
-  "description": "Firmware id (example)",
-  "send": ["0x56"],
-  "expect": ["V", "0x01", "$length", "$data"],
-  "framed": false,
+  "description": "Read firmware string",
+  "send": ["I", "0x02"],
+  "expect": ["I", "0x02", "$length", "$data"],
   "extract": {
-    "fwLabel": { "offset": 0, "length": 12, "type": "ascii" }
+    "firmwareVersion": { "offset": 0, "type": "ascii" }
   }
 }
 ```
+
+Set `minApiVersion` to **18.14.0** or the api version that first contains it; `protocolLintErrors()` enforces this. Requires ham-radio-driver **3.11.0**. See [ADR 0002](/developer/adr/0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29).
 
 ## Chunked read
 

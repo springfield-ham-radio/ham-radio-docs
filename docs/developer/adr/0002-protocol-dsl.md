@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-10
 
-**Later decision.** Top-level unframed exchanges may size `$data` from a one-byte `$length` in the reply. See [Amendment: variable-length unframed exchange replies](#amendment-variable-length-unframed-exchange-replies-2026-12-29).
+**Later decision.** A top-level unframed exchange whose `expect` is literals, `$length`, then `$data` reads its length from the reply. See [Amendment: variable-length unframed exchange replies](#amendment-variable-length-unframed-exchange-replies-2026-12-29).
 
 ## Context
 
@@ -57,31 +57,21 @@ Authoritative operator and field reference: [Protocol DSL](/developer/protocols/
 
 Bryan approved this amendment on 2026-12-29.
 
-**Not a new step type.** This records the intended meaning of the existing `$length` placeholder in a pattern `expect` on a top-level `exchange` step. It does not add a step type and does not invoke the “Extending the DSL” new-step rule above.
+**Not a new step type.** [Protocol DSL](../protocols/dsl.md) already says `$length` in `expect` sizes `$data` from the reply. Unframed top-level exchanges did not do that: they waited for a fixed length. This amendment makes them follow the documented meaning.
 
-**Scope.** Applies only to a **top-level** `exchange` in `readMemory` or `writeMemory` where:
+**Scope.** It applies only to a top-level unframed exchange whose `expect` is literal tokens, one untyped `$length`, then `$data` as the last token. The driver reads through the length byte, checks the literals, then reads that many bytes under the same `timeout`. Extra received bytes are kept as residue. Chunked `read` and `write` steps keep today's behavior.
 
-1. The step is **unframed** (`framed: false`, or no config `framing`, or framing does not apply to this step).
-2. `expect` is a token array whose last token is `"$data"`, whose only placeholder before `$data` is a single **untyped** `"$length"` (no `:type` suffix), and whose leading tokens are literals (hex, decimal, or ASCII byte tokens).
-
-The driver reads bytes through the length field, checks leading literals, then reads exactly that many bytes for `$data` under the same step `timeout` as today. Any further received bytes remain as **residue** for later steps. Chunked `read` and `write` steps keep today’s `$length` / `$data` behavior (planned chunk size, typed `$length`, and so on).
-
-**Example (made-up handshake).**
+Made-up example. `extract` runs on the `$data` span, so `offset` is `0`, and omitting `length` takes the whole reply however long it is:
 
 ```json
 {
-  "description": "Firmware id",
-  "send": ["0x56"],
-  "expect": ["V", "0x01", "$length", "$data"],
-  "framed": false,
+  "description": "Read firmware string",
+  "send": ["I", "0x02"],
+  "expect": ["I", "0x02", "$length", "$data"],
   "extract": {
-    "fwLabel": { "offset": 0, "length": 12, "type": "ascii" }
+    "firmwareVersion": { "offset": 0, "type": "ascii" }
   }
 }
 ```
 
-A reply `V 0x01 0x0E` followed by 14 opaque bytes sets `$data` to those 14 bytes; `extract` runs on the `$data` span.
-
-**Driver semver and lint.** Configs that rely on this behavior must set `minApiVersion` to **18.14.0** or the api version that first contains it. `protocolLintErrors()` in ham-radio-utils enforces that floor when a config declares such a top-level unframed exchange.
-
-Ships in ham-radio-driver **3.11.0** (interpretation) with ham-radio-api **18.14.0** and ham-radio-utils **4.30.0** or the versions that first contain them.
+Ships in ham-radio-driver 3.11.0, with ham-radio-api 18.14.0 and ham-radio-utils 4.30.0. A config that uses this shape must set `minApiVersion` to 18.14.0 or the api version that first contains it. `protocolLintErrors()` enforces that floor for top-level unframed exchanges.

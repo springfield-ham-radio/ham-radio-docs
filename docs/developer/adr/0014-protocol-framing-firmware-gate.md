@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 
-**Later decision.** ham-radio-driver **3.11.0** ships unframed variable-length handshake replies on top-level exchanges ([ADR 0002 amendment](./0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29)). Footer-delimited serial framing on the live wire, previously noted here for 3.11.0, moves to a later driver minor release. The body of this record is unchanged below.
+**Later decision.** ham-radio-driver 3.11.0 went to variable-length exchange replies instead. Footer-delimited serial framing moves to a later minor release. Unframed variable-length handshake replies are covered by the [ADR 0002 amendment](./0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29), not by typed `$length` or `prefix` below. The original text is unchanged.
 
 ## Context
 
