@@ -2,32 +2,6 @@
 
 User-facing changes in each HamBench release. Newest first.
 
-## 3.38.0
-
-2026-12-20
-
-- CSV import can map arbitrary columns, save those mappings, and preview adds and updates before applying. Channels can also hide rows outside the current map range. ([#388](https://github.com/springfield-ham-radio/ham-radio-ui/pull/388))
-- You can search a radio’s memory table, move several selected channels to a new slot, copy channels to another open radio, and see which library channels fit a chosen radio. ([#387](https://github.com/springfield-ham-radio/ham-radio-ui/pull/387))
-- Library and radio channel editors now support inverted DCS end-to-end: edit polarity, see a plain-English TX/RX summary, and round-trip polarity through SQLite, library CSV \(\`023R\`\), and CHIRP \`DtcsPolarity\`. Radios without reverse DCS storage show a warning instead of offering Inverted. ([#386](https://github.com/springfield-ham-radio/ham-radio-ui/pull/386))
-- Channel library import now detects comma, tab, or semicolon files \(including \`.tab\`, \`.tsv\`, and \`.txt\`\), skips bad rows with a copyable import report, and adds Find duplicates on the Channels page and radio memory table to remove matching RX/TX frequency and tone slots with undo. ([#383](https://github.com/springfield-ham-radio/ham-radio-ui/pull/383))
-- Serial port menus now show USB adapter chipsets \(for example FTDI or CH340\), and connection failures include short fix-it steps plus a link to the Radio won't connect troubleshooting guide. ([#382](https://github.com/springfield-ham-radio/ham-radio-ui/pull/382))
-
-## 3.37.0
-
-2026-12-19
-
-- Saved radio image backups are labeled by the radio you read or wrote from. In Preferences, under Backups, use the Radio menu to show backups for one saved radio, guest session, or older untagged files. ([#375](https://github.com/springfield-ham-radio/ham-radio-ui/pull/375))
-- Untested firmware you can still read now shows a read-only banner and disables Write to the radio. Firmware refusals say Unsupported firmware in the progress dialog. Preferences → Backups has a Verify writes toggle \(on by default\) to read back each block after writing. ([#374](https://github.com/springfield-ham-radio/ham-radio-ui/pull/374))
-- Fixed an intermittent "No cmd: after KISS ON. RESTART was not sent." error when connecting APRS to a Kenwood TM-D710A. ([#372](https://github.com/springfield-ham-radio/ham-radio-ui/pull/372))
-
-## 3.36.0
-
-2026-12-18
-
-- When an update is ready to install, you can read its release notes from the notification or Preferences before you restart. ([#370](https://github.com/springfield-ham-radio/ham-radio-ui/pull/370))
-- Local and development builds now show "Local" with the commit instead of the last release number, and don't check for updates. ([#367](https://github.com/springfield-ham-radio/ham-radio-ui/pull/367))
-- The SWR log now groups sweeps by band for multi-band antennas, and each sweep can record the power level used. ([#365](https://github.com/springfield-ham-radio/ham-radio-ui/pull/365))
-
 ## 3.35.0
 
 2026-12-16
