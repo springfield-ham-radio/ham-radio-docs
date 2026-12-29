@@ -939,6 +939,8 @@ Required: `structs`.
 | `profiles` |  | array of profile |  |
 | `pageTable` |  | pageTable |  |
 
+Without `pageTable`, `structs` must also be array of unpagedStruct.
+
 ### Definitions
 
 #### stringChoice
