@@ -9,7 +9,7 @@
 
 **Later decision.** Optional `pageTable` on `RadioMemoryMap` decodes tagged flash pages through a logical buffer, and `firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals` and `bcd-tone` are allowed only with it. All are decode-only for now. See [Amendment: paged maps and channel occupancy](#amendment-paged-maps-and-channel-occupancy-2026-12-29). Maps without `pageTable` are unchanged.
 
-**Later decision.** Typed `countFrom`, scalar-array `field.count`, and `zoneBindings` (decode-only, `pageTable`-only) project zone records onto `RadioProgram.zones`. Optional `channelBindings.displayNumberOffset` is display-only on any map. See [Amendment: zones, scalar arrays and display numbering](#amendment-zones-scalar-arrays-and-display-numbering-2026-12-29).
+**Later decision.** Typed `countFrom`, scalar array `field.count`, and `zoneBindings` (which projects zone records onto `RadioProgram.zones`) are decode-only and allowed only with `pageTable`. Optional `channelBindings.displayNumberOffset` is display-only and allowed on any map. See [Amendment: zones, scalar arrays and display numbering](#amendment-zones-scalar-arrays-and-display-numbering-2026-12-29).
 
 ## Context
 
@@ -133,15 +133,17 @@ Ships in ham-radio-api 18.14.0 and ham-radio-utils 4.30.0. A radio config whose 
 
 Bryan approved this amendment on 2026-12-29.
 
-**Typed `countFrom`.** Struct `countFrom` may be `{ seek, type?: "u8" | "u16" }` as well as `number | string` (little-endian `u16`, unchanged). Bare `number | string` stays the default width. Paged maps only. Made-up example: `"countFrom": { "seek": "0x7000", "type": "u8" }` reads only the byte at `0x7000`, so a nonzero byte at `0x7001` does not affect the count.
+The additions below, except `displayNumberOffset`, are valid only in a map that sets `pageTable` and are decode-only.
 
-**Scalar array `field.count`.** A `u8`, `u16`, or `u32` field whose `value.kind` is `integer` may set `count` (integer ≥ 1). The field spans `elementWidth × count` bytes and decodes to `number[]`. Decode only; paged maps only for now. Made-up example:
+**Typed `countFrom`.** Struct `countFrom` may also be `{ seek, type?: "u8" | "u16" }`. Bare `number | string` stays a little-endian `u16`. In this made-up example, `"countFrom": { "seek": "0x7000", "type": "u8" }` reads only the byte at `0x7000`, so a nonzero byte at `0x7001` does not change the count.
+
+**Scalar array `field.count`.** A `u8`, `u16` or `u32` field whose `value.kind` is `integer` may set `count` (integer ≥ 1). It spans element width × `count` bytes and decodes to `number[]`. This made-up field spans 32 bytes:
 
 ```json
 { "id": "slots", "type": "u16", "count": 16, "value": { "kind": "integer" } }
 ```
 
-**`zoneBindings` → `RadioProgram.zones`.** A paged map may declare `zoneBindings` on `RadioMemoryMap`:
+**`zoneBindings` → `RadioProgram.zones`.** A map may declare `zoneBindings`:
 
 ```ts
 interface RadioZone {
@@ -159,8 +161,12 @@ interface RadioMemoryMapZoneBindings {
 }
 ```
 
-The struct named by `records` always decodes as an array. `decodeRadioProgram()` builds `zones?: RadioZone[]` when `zoneBindings` is set (omitted when absent): for each record, read `membersField`, take the first `memberCountField` entries clamped to the array length, subtract `memberIndexBase`, drop indices `< 0` or `>= regularCapacity`, and keep only the first position of a repeated member. The bound struct is excluded from `RadioProgram.settings`, like `channelBindings.records`. Decode only; paged maps only. Made-up example with `memberIndexBase: 1`, `memberCount` `3`, members `[5, 2, 0, 9, …]`: zone `channels` is `[4, 1]` (`0` and entries past the count drop out).
+- The struct named by `records` always decodes as an array.
+- For each record, `decodeRadioProgram()` reads `membersField`, takes the first `memberCountField` entries (clamped to the array length), subtracts `memberIndexBase`, drops indices `< 0` or `>= regularCapacity`, and keeps only the first position of a repeated member.
+- `zones` is omitted when the map has no `zoneBindings`. The bound struct is left out of `RadioProgram.settings`, like `channelBindings.records`.
 
-**`displayNumberOffset`.** `channelBindings` may set optional `displayNumberOffset` (integer ≥ 0, default `0`) on any map. It does not change the codec, `RadioProgrammedChannel.channelNumber`, selection keys, or `RadioZone.channels` (all stay 0-based internally). The UI uses `memoryMapChannelDisplayLabel()` so user-visible memory slot numbers are `index + displayNumberOffset` unless [ADR 0013](./0013-memory-map-special-channels.md) special labels apply. This is separate from `memberIndexBase`, which is EEPROM storage, not display.
+Made-up example: with `memberIndexBase: 1`, a member count of `3` and members `[5, 2, 0, 9, …]`, the zone's `channels` is `[4, 1]`. The `0` becomes `-1` and drops, and `9` is past the count.
 
-Ships in ham-radio-api 18.15.0 and ham-radio-utils 4.31.0. Policy: a radio config whose memory map uses any of the additions above must set `minApiVersion` to 18.15.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern; no new memory-map lint). Because `channelBindings` sets `additionalProperties: false`, a map that sets `displayNumberOffset` must raise `minApiVersion` even when the map has no `pageTable`. Maps without these keys are unchanged.
+**`displayNumberOffset`.** `channelBindings` may set `displayNumberOffset` (integer ≥ 0, default `0`) in any map, paged or not. User-visible slot numbers become `index + displayNumberOffset` through `memoryMapChannelDisplayLabel()`, and [ADR 0013](./0013-memory-map-special-channels.md) special labels take precedence. The codec, `channelNumber`, selection keys and `RadioZone.channels` stay 0-based. `memberIndexBase` describes how zone members are stored; `displayNumberOffset` only changes what the user sees.
+
+Ships in ham-radio-api 18.15.0 and ham-radio-utils 4.31.0. As policy, with no new memory-map lint, a radio config whose memory map uses any addition above must set `minApiVersion` to 18.15.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Because `channelBindings` sets `additionalProperties: false`, this includes maps without `pageTable` that set `displayNumberOffset`. Maps without these keys are unchanged.
