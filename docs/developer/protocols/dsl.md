@@ -134,6 +134,21 @@ JSON cannot use `0x50` as a number. Prefer `"0x50"` or `"S"` over decimal `80` /
 
 `$length` in `expect` sizes `$data` from the reply. An **untyped** `$length` reads one byte and sets the `$data` length from that byte. If a typed `$length` came earlier, the untyped byte must equal that value's low byte (it is not compared to the planned chunk length), and `$data` is then sized from the untyped byte. A **typed** `$length` reads its full width and **subtracts** the offset to size `$data` (a reply of `14 00` with `$length:u16le+4` gives 16 data bytes). If no `$length` appears before `$data`, `$data` uses the current chunk size.
 
+A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last token reads through the length byte, checks the literals, then reads that many bytes under the same `timeout`. Extra received bytes are kept as residue. Chunked `read` and `write` steps keep their behavior. `extract` runs on the `$data` span, so offsets start at `0`; omit `length` to take the whole reply:
+
+```json
+{
+  "description": "Read firmware string",
+  "send": ["I", "0x02"],
+  "expect": ["I", "0x02", "$length", "$data"],
+  "extract": {
+    "firmwareVersion": { "offset": 0, "type": "ascii" }
+  }
+}
+```
+
+Set `minApiVersion` to **18.14.0** or the api version that first contains it; `protocolLintErrors()` enforces this. Requires ham-radio-driver **3.11.0**. See [ADR 0002](/developer/adr/0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29).
+
 ## Chunked read
 
 `read` repeats the exchange for every chunk in the named segments. `$data` in `expect` is stored in the memory buffer. Optional `read.retry` and `read.framed` apply to the main read exchange (defaults: no retry; inherit config framing unless `framed: false`). Optional `ack` is a second exchange after each chunk. `ack` inherits `retry` from the read step. It inherits `framed` unless the ack sets `framed`. Optional `delay` is milliseconds to wait after each accepted chunk, including after `ack` (Kenwood TM-D710A clone at 57600 needs this so the next read does not outrun the radio).

@@ -7,6 +7,8 @@
 
 **Later decision.** Optional `ui?: { label?: string; group?: string }` on a memory-map struct is display metadata for the Driver tab Settings rail. See [Amendment: struct display metadata](#amendment-struct-display-metadata-2026-12-25). Maps that omit struct `ui` keep showing struct ids.
 
+**Later decision.** Optional `pageTable` on `RadioMemoryMap` decodes tagged flash pages through a logical buffer, and `firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals` and `bcd-tone` are allowed only with it. All are decode-only for now. See [Amendment: paged maps and channel occupancy](#amendment-paged-maps-and-channel-occupancy-2026-12-29). Maps without `pageTable` are unchanged.
+
 ## Context
 
 After the Protocol DSL reads or writes named memory segments, HamBench must interpret the byte image as channels and radio-wide settings. Radio modules ship a JSON memory map next to the protocol config. A generic codec in [ham-radio-utils](https://github.com/springfield-ham-radio/ham-radio-utils) ([`memory-map-codec.ts`](https://github.com/springfield-ham-radio/ham-radio-utils/blob/main/src/memory/memory-map-codec.ts), [`radio-memory-map-schema.json`](https://github.com/springfield-ham-radio/ham-radio-utils/blob/main/src/schemas/radio-memory-map-schema.json)) decodes and encodes that layout so new radios do not need a hand-written TypeScript decoder.
@@ -80,3 +82,47 @@ interface RadioMemoryMapProfile {
 Struct `ui` is display metadata only. It does not change EEPROM layout, decode or encode. The key sits under `ui`, like field display metadata, and matches the Driver rail redesign Bryan approved on Dec 23, 2026.
 
 Ships in ham-radio-api 18.13.0 and ham-radio-utils 4.29.0. Because `definitions.struct` sets `additionalProperties: false`, a map that declares struct `ui` must set `minApiVersion` to 18.13.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Maps without struct `ui` are unchanged.
+
+## Amendment: paged maps and channel occupancy (2026-12-29)
+
+Bryan approved this amendment on 2026-12-29.
+
+**Optional `pageTable` on `RadioMemoryMap`.** Some radios store a segment as fixed-size flash pages, each carrying a tag byte that says which logical page it holds:
+
+```json
+"pageTable": { "segment": "main", "pageSize": 4096, "tagOffset": 4095 }
+```
+
+- Once per call, `decodeMemoryMap()` builds a temporary logical buffer from the named segment. The page whose tag byte (at `tagOffset` within the page) is `t` is copied to logical address `t × pageSize`. The raw image is not changed.
+- A tag that is not present reads as `0xFF` fill.
+- If a tag that falls inside the range a struct uses appears on more than one page, decode throws a clear error rather than guess. Tags no struct uses may repeat (free `0xFF` and obsolete `0x00` pages do).
+
+**Logical addresses.** In a map that sets `pageTable`, every `seek` and `countFrom` is a logical address in that buffer, not a radio address. This is an exception to **Addresses and buffers** above. Maps without `pageTable` keep radio-native addresses.
+
+**Decode only.** When `pageTable` is set, `encodeMemoryMap()` returns the image unchanged. This is a temporary exception to **encode patches in place**, so a raw backup stays a faithful copy of flash. Encoding into pages comes with write support.
+
+**Fields allowed only with `pageTable`.** The following are valid only in a map that sets `pageTable`. `radio-memory-map-schema.json` rejects them otherwise, and `decodeMemoryMap()` and `encodeMemoryMap()` throw.
+
+- **`firstGroup` on a struct** lets the first group differ from later ones and reuses `groupSize` and `groupPad`. It requires `groupSize`. In this made-up layout every group fills one 4096-byte page:
+
+  ```json
+  "seek": "0x8020", "count": 500, "stride": 40,
+  "firstGroup": { "size": 100, "pad": 64 },
+  "groupSize": 102, "groupPad": 16
+  ```
+
+  Records 0–99 start at `0x8020`. Record 100 starts at `0x9000` (`0x8020 + 100*40 + 64`), and each later group of 102 starts one page on.
+- **`countFrom` on a struct** is the address (`number | string`, like `seek`) of a little-endian `u16` holding how many slots are in use. Slots at or past that number decode as empty. A value above `count` is clamped to `count`.
+- **`emptyWhen.offset`** (default `0`) picks the byte tested, and **`emptyWhen.equals`** may be one byte or a list.
+- **`bcd-tone`** is a value kind on a `u16` field: two bytes, low byte first, decoded to `RadioMemoryMapToneValue`. Decode only for now.
+
+  | Bytes | Result |
+  | --- | --- |
+  | `FF FF` or `00 00` | none |
+  | high byte `< 0x80` | CTCSS in tenths of a Hz, 4 BCD digits (`85 08` = 885) |
+  | high byte `0x80–0xBF` | DCS normal (`25 81` = D125N) |
+  | high byte `0xC0–0xFE` | DCS inverted, polarity `R` ([ADR 0017](./0017-dcs-polarity-on-radio-tone.md)) (`11 C4` = D411R) |
+
+  Invalid BCD digits decode as none.
+
+Ships in ham-radio-api 18.14.0 and ham-radio-utils 4.30.0. A radio config whose memory map uses `pageTable` must set `minApiVersion` to 18.14.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Maps without `pageTable` are unchanged.

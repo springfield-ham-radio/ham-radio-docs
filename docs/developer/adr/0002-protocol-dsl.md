@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-10-10
 
+**Later decision.** A top-level unframed exchange whose `expect` is literals, `$length`, then `$data` reads its length from the reply. See [Amendment: variable-length unframed exchange replies](#amendment-variable-length-unframed-exchange-replies-2026-12-29).
+
 ## Context
 
 HamBench talks to radios over serial using a shared driver. Each radio describes its clone or CAT workflow as JSON steps beside `serialConfig` and `memoryConfig` in the module config. The desktop app and tests load that JSON; modules do not ship executable driver code.
@@ -50,3 +52,26 @@ Authoritative operator and field reference: [Protocol DSL](/developer/protocols/
 - Documentation and the protocol editor stay aligned with `radio-protocol-schema.json`, not with ad hoc executor names.
 - Icom IC-2730A and similar radios are tracked as new step work ([issue #60](https://github.com/springfield-ham-radio/ham-radio-ui/issues/60)), not as module-only changes.
 - Exchange step timeout defaults to 5000 ms, documented in [Protocol DSL](../protocols/dsl.md); implementation is in [`protocol-operations.ts`](https://github.com/springfield-ham-radio/ham-radio-driver/blob/main/src/utils/protocol-operations.ts). CAT memory loops default to 2000 ms via `catTimeoutMs` in [`cat-packers.ts`](https://github.com/springfield-ham-radio/ham-radio-driver/blob/main/src/utils/cat-packers.ts), not on the Protocol DSL page.
+
+## Amendment: variable-length unframed exchange replies (2026-12-29)
+
+Bryan approved this amendment on 2026-12-29.
+
+**Not a new step type.** [Protocol DSL](../protocols/dsl.md) already says `$length` in `expect` sizes `$data` from the reply. Unframed top-level exchanges did not do that: they waited for a fixed length. This amendment makes them follow the documented meaning.
+
+**Scope.** It applies only to a top-level unframed exchange whose `expect` is literal tokens, one untyped `$length`, then `$data` as the last token. The driver reads through the length byte, checks the literals, then reads that many bytes under the same `timeout`. Extra received bytes are kept as residue. Chunked `read` and `write` steps keep today's behavior.
+
+Made-up example. `extract` runs on the `$data` span, so `offset` is `0`, and omitting `length` takes the whole reply however long it is:
+
+```json
+{
+  "description": "Read firmware string",
+  "send": ["I", "0x02"],
+  "expect": ["I", "0x02", "$length", "$data"],
+  "extract": {
+    "firmwareVersion": { "offset": 0, "type": "ascii" }
+  }
+}
+```
+
+Ships in ham-radio-driver 3.11.0, with ham-radio-api 18.14.0 and ham-radio-utils 4.30.0. A config that uses this shape must set `minApiVersion` to 18.14.0 or the api version that first contains it. `protocolLintErrors()` enforces that floor for top-level unframed exchanges.

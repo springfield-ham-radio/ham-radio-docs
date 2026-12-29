@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 
+**Later decision.** ham-radio-driver 3.11.0 went to variable-length exchange replies instead. Footer-delimited serial framing moves to a later minor release. Unframed variable-length handshake replies are covered by the [ADR 0002 amendment](./0002-protocol-dsl.md#amendment-variable-length-unframed-exchange-replies-2026-12-29), not by typed `$length` or `prefix` below. The original text is unchanged.
+
 ## Context
 
 Some radios wrap every serial message in a frame: a header, a length, a checksum or CRC, a footer, sometimes an XOR over the bytes. The Quansheng UV-K5 is the first case, and the Baofeng DM-32UV and the Icom clone work in [ham-radio-ui#60](https://github.com/springfield-ham-radio/ham-radio-ui/issues/60) are expected to need the same. The [Protocol DSL](../protocols/dsl.md) (ADR 0002) can only send and match raw bytes, and the engine has no XOR, CRC or checksum support.

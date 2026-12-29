@@ -10,7 +10,7 @@ The Memory-Map DSL is a JSON language for radio EEPROM *layout*: which bytes bec
 | Memory-Map DSL | Bytes in the image → nested bag (and back) |
 | Channel bindings | Project channel structs into portable `RadioChannel` + slot `settings` |
 
-Addresses in the map are **radio EEPROM addresses**, not Chirp image offsets.
+Addresses in the map are **radio EEPROM addresses**, not Chirp image offsets. A map that sets `pageTable` uses logical addresses instead (see [Paged flash](#paged-flash)).
 
 ## Chirp image vs radio address
 
@@ -39,6 +39,20 @@ The driver **packs** segments (channels then settings) into a contiguous buffer.
 - Aux addresses (`0x1EC0+`) land in the packed tail: `6144 + (addr - 7872)` for UV-5R.
 
 A sparse buffer whose length covers the highest segment end address (`8192` for UV-5R) uses absolute radio addresses as offsets. Encode **patches in place**; it must not wipe unread bytes with `0xFF`, and it must not grow or shrink the image. A packed driver read stays packed; a sparse image stays sparse. Padding a packed clone out to the sparse size misaligns segments that skip a hole (Kenwood TM-D710A block `0x7F`).
+
+## Paged flash
+
+Some radios store a segment as fixed-size flash pages in any physical order. Each page carries a tag byte at `tagOffset` that names the logical page it holds. A map may declare:
+
+```json
+"pageTable": { "segment": "main", "pageSize": 4096, "tagOffset": 4095 }
+```
+
+On decode, the codec builds a temporary logical buffer once per call and copies the page tagged `t` to logical address `t × pageSize`. A missing tag reads as `0xFF` fill. A tag that falls inside the range a struct uses and appears on more than one page is a decode error; unused tags may repeat. Every `seek` and `countFrom` in the map is a logical address. Encode returns the image unchanged for now, so it stays exactly as read.
+
+Only a map with `pageTable` may use struct `firstGroup`, struct `countFrom`, `emptyWhen.offset`, a list `emptyWhen.equals`, or the `bcd-tone` kind. The schema rejects them otherwise, and decode and encode throw.
+
+A radio config whose memory map uses `pageTable` must set `minApiVersion` to 18.14.0 or the API version that first contains it (ham-radio-utils 4.30.0). See [ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-paged-maps-and-channel-occupancy-2026-12-29).
 
 ## Root shape
 
@@ -71,6 +85,16 @@ A sparse buffer whose length covers the highest segment end address (`8192` for 
 ```
 
 Optional on a struct: `count` + `stride` for repeated records; `groupSize` + `groupPad` when records are packed into clone blocks with padding (Kenwood TH-D74: 6 × 40-byte memories + 16 pad = 256); `emptyWhen` / `clearEmpty` for channel occupancy. Kenwood TM-D710A memories are a flat 16-byte stride at `0x1700` (no group padding).
+
+Paged maps may also set `firstGroup` (requires `groupSize`) when the first group differs, and `countFrom` (see [Occupancy](#occupancy)). In this made-up layout each group fills one 4096-byte page:
+
+```json
+"seek": "0x8020", "count": 500, "stride": 40,
+"firstGroup": { "size": 100, "pad": 64 },
+"groupSize": 102, "groupPad": 16
+```
+
+Records 0–99 start at `0x8020`. Record 100 starts at `0x9000` (`0x8020 + 100*40 + 64`), and each later group of 102 starts one page on.
 
 ## Struct display metadata
 
@@ -109,6 +133,16 @@ Set `"reserved": true` for padding. Reserved fields advance the cursor but are o
 | `tone` | UV-5R tone word: none / CTCSS (`>= ctcssMin`) / DCS index into `values` (+ `reverseOffset` for R) |
 | `ctcss-index` | CTCSS stored as an index into `values` (Hz × 10). Kenwood TH-D74 `rtone` / `ctone`. |
 | `dcs-index` | DCS stored as an index into `values`. Kenwood TH-D74 `dtcs_code`. |
+| `bcd-tone` | Paged maps only. Two bytes on a `u16`, low byte first: BCD CTCSS or DCS (table below). Decode only for now. |
+
+| `bcd-tone` bytes | Result |
+| --- | --- |
+| `FF FF` or `00 00` | none |
+| high byte `< 0x80` | CTCSS in tenths of a Hz, 4 BCD digits (`85 08` = 885) |
+| high byte `0x80–0xBF` | DCS normal (`25 81` = D125N) |
+| high byte `0xC0–0xFE` | DCS inverted, polarity `R` (`11 C4` = D411R) |
+
+Invalid BCD digits decode as none.
 
 ### Occupancy
 
@@ -123,6 +157,8 @@ For repeated structs (channels):
 
 - Decode: if the first byte of the instance equals `equals`, the slot is `null`.
 - Encode: missing/`null` instances are filled with `0xFF` for `stride` bytes when `clearEmpty` is true (Chirp-like clear).
+
+Paged maps may also set `emptyWhen.offset` (default `0`) to test another byte, give `equals` as a list, and set `countFrom` on the struct: the address (`number | string`, like `seek`) of a little-endian `u16` holding how many slots are in use. Slots at or past that number decode as empty, and a value above `count` is clamped to `count`.
 
 ### UI metadata
 
