@@ -46,8 +46,16 @@ function refName(ref) {
 }
 
 function typeOf(schema) {
+  if (schema === false) {
+    return 'not allowed';
+  }
+
   if (!schema || typeof schema !== 'object') {
     return 'value';
+  }
+
+  if (schema.not && schema.not.const !== undefined && Object.keys(schema.not).length === 1) {
+    return `any except ${code(schema.not.const)}`;
   }
 
   if (schema.$ref) {
