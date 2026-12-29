@@ -50,9 +50,9 @@ Some radios store a segment as fixed-size flash pages in any physical order. Eac
 
 On decode, the codec builds a temporary logical buffer once per call and copies the page tagged `t` to logical address `t × pageSize`. A missing tag reads as `0xFF` fill. A tag that falls inside the range a struct uses and appears on more than one page is a decode error; unused tags may repeat. Every `seek` and `countFrom` in the map is a logical address. Encode returns the image unchanged for now, so it stays exactly as read.
 
-Only a map with `pageTable` may use struct `firstGroup`, struct `countFrom`, `emptyWhen.offset`, a list `emptyWhen.equals`, or the `bcd-tone` kind. The schema rejects them otherwise, and decode and encode throw.
+Only a map with `pageTable` may use struct `firstGroup`, struct `countFrom` (either form), field `count`, `zoneBindings`, `emptyWhen.offset`, a list `emptyWhen.equals`, or the `bcd-tone` kind. The schema rejects them otherwise, and decode and encode throw.
 
-A radio config whose memory map uses `pageTable` must set `minApiVersion` to 18.14.0 or the API version that first contains it (ham-radio-utils 4.30.0). See [ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-paged-maps-and-channel-occupancy-2026-12-29).
+A radio config whose memory map uses `pageTable` must set `minApiVersion` to 18.14.0 or the API version that first contains it (ham-radio-utils 4.30.0). See [ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-paged-maps-and-channel-occupancy-2026-12-29). Typed `countFrom`, field `count`, `zoneBindings` and `channelBindings.displayNumberOffset` raise that floor to 18.15.0 (ham-radio-utils 4.31.0). See [ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-zones-scalar-arrays-and-display-numbering-2026-12-29).
 
 ## Root shape
 
@@ -118,6 +118,8 @@ Sequential layout from `seek`. Bitfields pack **MSB-first** within a byte (Chirp
 
 Set `"reserved": true` for padding. Reserved fields advance the cursor but are omitted from decode output.
 
+In a paged map, a `u8` / `u16` / `u32` field whose `value.kind` is `integer` may set `count` (≥ 1) to decode a fixed-length `number[]` (decode only). The `slots` field in [Zones](#zones) spans 16 × 2 = 32 bytes.
+
 ### Value kinds
 
 | `value.kind` | Result |
@@ -158,7 +160,7 @@ For repeated structs (channels):
 - Decode: if the first byte of the instance equals `equals`, the slot is `null`.
 - Encode: missing/`null` instances are filled with `0xFF` for `stride` bytes when `clearEmpty` is true (Chirp-like clear).
 
-Paged maps may also set `emptyWhen.offset` (default `0`) to test another byte, give `equals` as a list, and set `countFrom` on the struct: the address (`number | string`, like `seek`) of a little-endian `u16` holding how many slots are in use. Slots at or past that number decode as empty, and a value above `count` is clamped to `count`.
+Paged maps may also set `emptyWhen.offset` (default `0`) to test another byte, give `equals` as a list, and set `countFrom` on the struct. A bare address (`number | string`, like `seek`) points at a little-endian `u16`, and `{ seek, type?: "u8" | "u16" }` sets the width. Slots at or past that count decode as empty, and a value above `count` is clamped to `count`.
 
 ### UI metadata
 
@@ -204,10 +206,43 @@ Everything else on the channel record (power, wide/NFM, scan skip, PTT-ID, BCL, 
 
 Duplex, offset, and Chirp `tmode` are **derived** from RX/TX + tones in the UI if needed—they are not EEPROM fields. Store absolute frequencies and concrete tones so a future channel library can reuse `RadioChannel` across radios.
 
+`channelBindings.displayNumberOffset` (integer ≥ 0, default `0`) shifts the slot numbers users see, through `memoryMapChannelDisplayLabel()`. Internal `channelNumber` stays 0-based, and [special-channel](/developer/adr/0013-memory-map-special-channels) labels take precedence. It is allowed in any map, paged or not, and needs `minApiVersion` **18.15.0**.
+
 Helpers:
 
 - `decodeRadioProgram` / `encodeRadioProgram` — full program round-trip
 - `bindingsToChannels` / `programToChannelSettings` — bag ↔ channels
+
+## Zones
+
+A paged map may set `zoneBindings` to project a repeating struct onto `RadioProgram.zones` (decode only). The bound struct always decodes as an array. Made-up fragment (`channelBindings` and other structs omitted):
+
+```json
+{
+  "pageTable": { "segment": "main", "pageSize": 4096, "tagOffset": 4095 },
+  "structs": [
+    {
+      "id": "banks",
+      "seek": "0x6000",
+      "count": 12,
+      "stride": 40,
+      "fields": [
+        { "id": "name", "type": "u8", "value": { "kind": "ascii", "length": 7 } },
+        { "id": "memberCount", "type": "u8", "value": { "kind": "integer" } },
+        { "id": "slots", "type": "u16", "count": 16, "value": { "kind": "integer" } }
+      ]
+    }
+  ],
+  "zoneBindings": {
+    "records": "banks",
+    "membersField": "slots",
+    "memberCountField": "memberCount",
+    "memberIndexBase": 1
+  }
+}
+```
+
+Each record is 7 + 1 + 32 = 40 bytes. For each record, decode keeps the first `memberCount` slots, subtracts `memberIndexBase`, drops indices below `0` or at or past the regular channel capacity, and keeps only the first position of a repeated member. `banks` is left out of `RadioProgram.settings`. With `memberCount` `3` and `slots` `[5, 2, 0, 9, …]`, the zone's `channels` is `[4, 1]`.
 
 ## Adding a radio without codec code
 
@@ -227,6 +262,6 @@ Includes:
 
 ## API
 
-- Types: `@springfield/ham-radio-api` — `RadioMemoryMap`, `RadioMemoryMapGroup`, `RadioMemoryMapSubgroup`, `channelBindings`, nested `RadioSettings`
-- Engine: `decodeMemoryMap`, `encodeMemoryMap`, `decodeRadioProgram`, `encodeRadioProgram`, `radioAddressToBufferOffset`
+- Types: `@springfield/ham-radio-api` — `RadioMemoryMap`, `RadioMemoryMapZoneBindings`, `RadioMemoryMapGroup`, `RadioMemoryMapSubgroup`, `RadioZone`, `channelBindings`, nested `RadioSettings`
+- Engine: `decodeMemoryMap`, `encodeMemoryMap`, `decodeRadioProgram`, `encodeRadioProgram`, `radioAddressToBufferOffset`, `memoryMapChannelDisplayLabel`
 - UI helpers: `collectMemoryMapUiFields`, `collectMemoryMapUiGroups`, `groupMemoryMapUiFields` (skips channel-bound structs)
