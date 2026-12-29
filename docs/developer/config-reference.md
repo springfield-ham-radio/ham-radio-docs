@@ -15,7 +15,7 @@ Step behavior is [Protocol DSL](/developer/protocols/dsl). Memory-map behavior i
 
 <!-- generated:protocol -->
 
-Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `e3a778f533c983054c259ab9e9bbabfdb8c98ad0`.
+Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9d75b7c95947e98a0116d5f31232af5579e083c8`.
 
 Radio Protocol DSL Schema. Schema for defining radio communication protocols as send/expect exchanges
 
@@ -923,7 +923,7 @@ A new radio starts `version` at `1.0.0`. Bump that field when the config or a fi
 
 <!-- generated:memory-map -->
 
-Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `e3a778f533c983054c259ab9e9bbabfdb8c98ad0`.
+Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9d75b7c95947e98a0116d5f31232af5579e083c8`.
 
 Radio Memory-Map DSL Schema. Schema for defining radio EEPROM settings layout as JSON (Chirp MEM_FORMAT as data)
 
@@ -936,6 +936,10 @@ Required: `structs`.
 | `structs` | yes | array of struct, min items 1 |  |
 | `channelBindings` |  | channelBindings |  |
 | `groups` |  | array of group |  |
+| `profiles` |  | array of profile |  |
+| `pageTable` |  | pageTable |  |
+
+Without `pageTable`, `structs` must also be array of unpagedStruct.
 
 ### Definitions
 
@@ -987,6 +991,35 @@ Extra fields are rejected.
 | `transmitTone` | yes | string, min length 1 |  |
 | `extras` |  | string, min length 1 |  |
 | `specials` |  | channelBindingsSpecials |  |
+| `splitTones` |  | channelBindingsSplitTones |  |
+
+#### channelBindingsSplitToneSide
+
+Required: `mode`, `code`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `mode` | yes | string, min length 1 |  |
+| `code` | yes | string, min length 1 |  |
+
+#### channelBindingsSplitTones
+
+Required: `receive`, `transmit`, `ctcss`, `dcs`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `receive` | yes | channelBindingsSplitToneSide |  |
+| `transmit` | yes | channelBindingsSplitToneSide |  |
+| `ctcss` | yes | array of integer, min items 1 |  |
+| `dcs` | yes | array of integer, min items 1 |  |
+| `noneMode` |  | integer, min 0 |  |
+| `ctcssMode` |  | integer, min 0 |  |
+| `dcsMode` |  | integer, min 0 |  |
+| `reverseDcsMode` |  | integer, min 0 |  |
 
 #### channelBindingsSpecials
 
@@ -1007,7 +1040,76 @@ Extra fields are rejected.
 
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
-| `equals` | yes | integer, 0–255 |  |
+| `offset` |  | integer, min 0 |  |
+| `equals` | yes | one of the shapes below |  |
+
+##### equals
+
+Exactly one of these shapes:
+
+
+###### integer
+
+integer, 0–255.
+
+
+###### array
+
+array of integer, 0–255, min items 1.
+
+
+#### pageTable
+
+Required: `segment`, `pageSize`, `tagOffset`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `segment` | yes | string, min length 1 |  |
+| `pageSize` | yes | integer, min 1 |  |
+| `tagOffset` | yes | integer, min 0 |  |
+
+#### firstGroup
+
+Required: `size`, `pad`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `size` | yes | integer, min 1 |  |
+| `pad` | yes | integer, min 0 |  |
+
+#### unpagedStruct
+
+Paged-only struct keys and kinds, rejected when the map has no pageTable
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `firstGroup` |  | not allowed |  |
+| `countFrom` |  | not allowed |  |
+| `emptyWhen` |  | object |  |
+| `fields` |  | array of object |  |
+
+##### emptyWhen
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `offset` |  | not allowed |  |
+| `equals` |  | integer |  |
+
+##### fields
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `value` |  | object |  |
+
+###### value
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `kind` |  | any except `bcd-tone` |  |
 
 #### group
 
@@ -1069,6 +1171,7 @@ Extra fields are rejected.
 | `unit` |  | string, min length 1 | Suffix label shown with the scaled display value (e.g. MHz) |
 | `step` |  | number | Increment in display units for steppers or spinners |
 | `storageOffset` |  | number | Added to the stored integer before dividing by scale for display; subtracted after round(display × scale) on encode. EEPROM bytes are unchanged (e.g. -1000000 shows 1 MHz below the stored Hz word). |
+| `profileId` |  | string, min length 1 |  |
 
 ##### menu
 
@@ -1080,6 +1183,33 @@ Extra fields are rejected.
 | --- | --- | --- | --- |
 | `number` | yes | integer, min 0 |  |
 | `code` |  | string, min length 1 |  |
+
+#### profileNameSource
+
+Required: `struct`, `field`, `startIndex`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `struct` | yes | string, min length 1 |  |
+| `field` | yes | string, min length 1 |  |
+| `startIndex` | yes | integer, min 0 |  |
+
+#### profile
+
+Required: `id`, `label`, `structs`, `slots`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `id` | yes | string, min length 1 |  |
+| `label` | yes | string, min length 1 |  |
+| `structs` | yes | array of string, min length 1, min items 1 |  |
+| `slots` | yes | array of string, min length 1, min items 1 |  |
+| `activeField` |  | string, min length 1 |  |
+| `nameSource` |  | profileNameSource |  |
 
 #### value
 
@@ -1097,6 +1227,7 @@ Extra fields are rejected.
 | `kind` | yes | const `integer` |  |
 | `min` |  | number |  |
 | `max` |  | number |  |
+| `scale` |  | number | Multiplier after reading raw integer (decoded = raw × scale; encode writes round(value / scale)) |
 
 ##### boolean
 
@@ -1215,6 +1346,16 @@ Extra fields are rejected.
 | `kind` | yes | const `dcs-index` |  |
 | `values` | yes | array of integer, min items 1 |  |
 
+##### bcd-tone
+
+Required: `kind`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `kind` | yes | const `bcd-tone` |  |
+
 #### field
 
 Required: `id`, `type`.
@@ -1229,15 +1370,6 @@ Extra fields are rejected.
 | `reserved` |  | boolean |  |
 | `value` |  | value |  |
 | `ui` |  | ui |  |
-
-#### structUi
-
-Extra fields are rejected.
-
-| Field | Required | Type | Description |
-| --- | --- | --- | --- |
-| `label` |  | string, min length 1 |  |
-| `group` |  | string, min length 1 |  |
 
 #### struct
 
@@ -1254,8 +1386,19 @@ Extra fields are rejected.
 | `stride` |  | integer, min 1 |  |
 | `groupSize` |  | integer, min 1 |  |
 | `groupPad` |  | integer, min 0 |  |
+| `countFrom` |  | seek |  |
+| `firstGroup` |  | firstGroup |  |
 | `emptyWhen` |  | emptyWhen |  |
 | `clearEmpty` |  | boolean |  |
 | `ui` |  | structUi |  |
+
+#### structUi
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `label` |  | string, min length 1 |  |
+| `group` |  | string, min length 1 |  |
 
 <!-- /generated:memory-map -->

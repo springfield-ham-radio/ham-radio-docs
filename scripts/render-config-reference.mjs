@@ -46,8 +46,16 @@ function refName(ref) {
 }
 
 function typeOf(schema) {
+  if (schema === false) {
+    return 'not allowed';
+  }
+
   if (!schema || typeof schema !== 'object') {
     return 'value';
+  }
+
+  if (Object.keys(schema).length === 1 && schema.not?.const !== undefined && Object.keys(schema.not).length === 1) {
+    return `any except ${code(schema.not.const)}`;
   }
 
   if (schema.$ref) {
@@ -278,6 +286,13 @@ function renderSchema(schema, fileName) {
   }
 
   markdown += table(schema);
+
+  if (Array.isArray(schema.if?.required) && schema.else?.properties) {
+    const condition = schema.if.required.map((name) => code(name)).join(', ');
+    for (const [name, property] of Object.entries(schema.else.properties)) {
+      markdown += `\nWithout ${condition}, ${code(name)} must also be ${typeOf(property)}.\n`;
+    }
+  }
 
   if (schema.properties) {
     for (const [name, property] of Object.entries(schema.properties)) {
