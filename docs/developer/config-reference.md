@@ -942,7 +942,7 @@ Required: `structs`.
 
 Without `pageTable`, `structs` must also be array of unpagedStruct.
 
-Without `pageTable`, `zoneBindings` must also be not allowed.
+Without `pageTable`, `zoneBindings` is not allowed.
 
 ### Definitions
 
@@ -1095,7 +1095,7 @@ Exactly one of these shapes:
 See `seek`.
 
 
-##### seek
+##### object
 
 Required: `seek`.
 
@@ -1411,6 +1411,23 @@ Extra fields are rejected.
 | `reserved` |  | boolean |  |
 | `value` |  | value |  |
 | `ui` |  | ui |  |
+
+##### When `count` is set
+
+Required: `value`.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `type` |  | enum `u8`, `u16`, `u32` |  |
+| `value` | yes | object |  |
+
+###### value
+
+Required: `kind`.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `kind` | yes | const `integer` |  |
 
 #### struct
 
