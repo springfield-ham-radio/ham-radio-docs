@@ -15,7 +15,7 @@ Step behavior is [Protocol DSL](/developer/protocols/dsl). Memory-map behavior i
 
 <!-- generated:protocol -->
 
-Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9d75b7c95947e98a0116d5f31232af5579e083c8`.
+Generated from `src/schemas/radio-protocol-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `4ea00b8da0d6b3bdcd53ad7986c84a7cafc5bf82`.
 
 Radio Protocol DSL Schema. Schema for defining radio communication protocols as send/expect exchanges
 
@@ -923,7 +923,7 @@ A new radio starts `version` at `1.0.0`. Bump that field when the config or a fi
 
 <!-- generated:memory-map -->
 
-Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `9d75b7c95947e98a0116d5f31232af5579e083c8`.
+Generated from `src/schemas/radio-memory-map-schema.json` in [`springfield-ham-radio/ham-radio-utils`](https://github.com/springfield-ham-radio/ham-radio-utils) at `4ea00b8da0d6b3bdcd53ad7986c84a7cafc5bf82`.
 
 Radio Memory-Map DSL Schema. Schema for defining radio EEPROM settings layout as JSON (Chirp MEM_FORMAT as data)
 
@@ -938,8 +938,11 @@ Required: `structs`.
 | `groups` |  | array of group |  |
 | `profiles` |  | array of profile |  |
 | `pageTable` |  | pageTable |  |
+| `zoneBindings` |  | zoneBindings |  |
 
 Without `pageTable`, `structs` must also be array of unpagedStruct.
+
+Without `pageTable`, `zoneBindings` is not allowed.
 
 ### Definitions
 
@@ -992,6 +995,7 @@ Extra fields are rejected.
 | `extras` |  | string, min length 1 |  |
 | `specials` |  | channelBindingsSpecials |  |
 | `splitTones` |  | channelBindingsSplitTones |  |
+| `displayNumberOffset` |  | integer, min 0 |  |
 
 #### channelBindingsSplitToneSide
 
@@ -1081,6 +1085,41 @@ Extra fields are rejected.
 | `size` | yes | integer, min 1 |  |
 | `pad` | yes | integer, min 0 |  |
 
+#### countFrom
+
+Exactly one of these shapes:
+
+
+##### seek
+
+See `seek`.
+
+
+##### object
+
+Required: `seek`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `seek` | yes | seek |  |
+| `type` |  | enum `u8`, `u16` |  |
+
+#### zoneBindings
+
+Required: `records`, `membersField`, `memberCountField`.
+
+Extra fields are rejected.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `records` | yes | string, min length 1 |  |
+| `nameField` |  | string, min length 1 |  |
+| `membersField` | yes | string, min length 1 |  |
+| `memberCountField` | yes | string, min length 1 |  |
+| `memberIndexBase` |  | enum `0`, `1` |  |
+
 #### unpagedStruct
 
 Paged-only struct keys and kinds, rejected when the map has no pageTable
@@ -1103,6 +1142,7 @@ Paged-only struct keys and kinds, rejected when the map has no pageTable
 
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
+| `count` |  | not allowed |  |
 | `value` |  | object |  |
 
 ###### value
@@ -1366,10 +1406,28 @@ Extra fields are rejected.
 | --- | --- | --- | --- |
 | `id` | yes | string, min length 1 |  |
 | `type` | yes | enum `u8`, `u16`, `u32`, `bits`, `char` |  |
+| `count` |  | integer, min 1 |  |
 | `width` |  | integer, 1–8 |  |
 | `reserved` |  | boolean |  |
 | `value` |  | value |  |
 | `ui` |  | ui |  |
+
+##### When `count` is set
+
+Required: `value`.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `type` |  | enum `u8`, `u16`, `u32` |  |
+| `value` | yes | object |  |
+
+###### value
+
+Required: `kind`.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `kind` | yes | const `integer` |  |
 
 #### struct
 
@@ -1386,7 +1444,7 @@ Extra fields are rejected.
 | `stride` |  | integer, min 1 |  |
 | `groupSize` |  | integer, min 1 |  |
 | `groupPad` |  | integer, min 0 |  |
-| `countFrom` |  | seek |  |
+| `countFrom` |  | countFrom |  |
 | `firstGroup` |  | firstGroup |  |
 | `emptyWhen` |  | emptyWhen |  |
 | `clearEmpty` |  | boolean |  |

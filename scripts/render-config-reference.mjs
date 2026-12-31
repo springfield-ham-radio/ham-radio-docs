@@ -203,12 +203,22 @@ function renderNode(schema, heading, level) {
     }
   }
 
+  if (Array.isArray(schema.if?.required) && schema.then) {
+    markdown += renderNode(schema.then, `When ${schema.if.required.map((name) => code(name)).join(', ')} is set`, level + 1);
+  }
+
   if (Array.isArray(schema.oneOf) && schema.oneOf.every((alternative) => alternative.$ref)) {
     markdown += `Exactly one of: ${schema.oneOf.map((alternative) => code(refName(alternative.$ref))).join(', ')}.\n\n`;
   } else if (Array.isArray(schema.oneOf)) {
     markdown += 'Exactly one of these shapes:\n\n';
+    const labels = new Set();
     schema.oneOf.forEach((alternative, index) => {
-      markdown += renderNode(alternative, alternativeLabel(alternative, index), level + 1);
+      let label = alternativeLabel(alternative, index);
+      if (labels.has(label)) {
+        label = alternative.type ? String(alternative.type) : `shape ${index + 1}`;
+      }
+      labels.add(label);
+      markdown += renderNode(alternative, label, level + 1);
     });
   } else if (Array.isArray(schema.anyOf) && !schema.properties) {
     schema.anyOf.forEach((alternative, index) => {
@@ -290,7 +300,10 @@ function renderSchema(schema, fileName) {
   if (Array.isArray(schema.if?.required) && schema.else?.properties) {
     const condition = schema.if.required.map((name) => code(name)).join(', ');
     for (const [name, property] of Object.entries(schema.else.properties)) {
-      markdown += `\nWithout ${condition}, ${code(name)} must also be ${typeOf(property)}.\n`;
+      markdown +=
+        property === false
+          ? `\nWithout ${condition}, ${code(name)} is not allowed.\n`
+          : `\nWithout ${condition}, ${code(name)} must also be ${typeOf(property)}.\n`;
     }
   }
 
