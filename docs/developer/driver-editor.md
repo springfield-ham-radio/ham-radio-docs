@@ -8,7 +8,7 @@ The live CAT command profile is still a JSON file. See [Protocol DSL](/developer
 
 Choose **View → Developer Mode**. The check is remembered. HamBench opens the **Driver** page and adds a Driver tab next to WaveBench. A warning at the top of the page explains that this edits the programming protocol. Close it to hide it until the next launch.
 
-Turn Developer Mode off to hide that tab. A draft you already started stays on disk until you replace it.
+Turn Developer Mode off to hide that tab. The draft you started is restored when you turn Developer Mode back on or restart HamBench, until you open another driver or start blank.
 
 ## What the form writes
 
@@ -21,7 +21,7 @@ Turn Developer Mode off to hide that tab. A draft you already started stays on d
 | Write | `writeMemory` exchanges, chunked writes, and CAT writes. Skip ranges are hex in the form, shown as `0x0000`; the JSON stores those addresses as numbers |
 | Debug | Two clones of the radio. Name the channel or setting you change between the reads, with the original value and the new value. A side-by-side hex dump highlights the bytes that differ, which is where that field is stored. This comparison is not written into the protocol JSON |
 
-**Example** loads a short clone-style driver you can walk through. **Load installed** copies a module that is already installed, including the channel schema and the memory map, so the Channel and Memory tabs show that radio's fields. The Settings screen is the memory map. **Import** and **Export** read and write a JSON file. The copy icon at the upper right of the JSON panel puts the same document on the clipboard.
+The page header shows the driver name, a line such as `v1.0.0 · File uv5r.json` or `Installed driver`, and an **Unsaved changes** or **Saved to file** chip when they apply. **Open**, **Save**, and **More** sit in that header. **Open** offers **Installed driver…**, **Driver file…**, **New blank driver**, and **New from example**. **New from example** loads a short clone-style driver you can walk through. **Installed driver…** copies a module that is already installed, including the channel schema and the memory map, so the Channel and Memory tabs show that radio's fields. The Settings screen is the memory map. Opening a file or saving one links the draft to that path; installed drivers and the example are copies with no file until you save. **Save** writes the compiled driver JSON—the same document **Copy JSON** puts on the clipboard—back to the linked file, and asks where to save when there is none yet. **More** has **Save a copy as…**, **Copy JSON**, and **Show in Preferences → Drivers**. On the Driver page, **File → Save** (⌘/Ctrl+S) and **Save As…** (⌘/Ctrl+Shift+S) run the same actions. **File → Open Driver…** replaces **Open Memory…** while you are on Driver. Opening another driver with unsaved edits offers **Cancel** or **Discard changes and open**; quitting with an unsaved driver asks before discarding. If the linked file is gone, the header shows **File not found**, **Saved to file** turns off, and **Save** asks where to save. In the browser, **Save** downloads the file each time instead of writing a path.
 
 ## Debug a step
 
@@ -41,4 +41,4 @@ Placeholders:
 
 ## Publish
 
-Export the protocol JSON into a module's `configs/` directory. Copy the channel schema and the memory map from their tabs into the files beside it, and point the Setup paths at those files. Then follow [Build a radio driver](/developer/build-a-radio-driver) and [Publish a module](/developer/publishing-modules).
+Save the compiled protocol JSON into a module's `configs/` directory with **Save** or **Save a copy as…**. Copy the channel schema and the memory map from their tabs into the files beside it, and point the Setup paths at those files. Then follow [Build a radio driver](/developer/build-a-radio-driver) and [Publish a module](/developer/publishing-modules).
