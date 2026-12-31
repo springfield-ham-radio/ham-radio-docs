@@ -50,13 +50,13 @@ Disconnect live CAT on a port before sniffing that port.
 
 [Driver editor](/developer/driver-editor) is **View → Developer Mode** in HamBench. The form writes serial settings, memory segments, protocol steps, the channel schema, and the memory map.
 
-For this example, **Load installed** on an installed UV-5R module fills the Channel and Memory tabs from the real files. **Example** loads a short built-in clone driver, which is a blank to learn the form, not the UV-5R protocol. **Import** opens a JSON file if you already have a draft. **Export** writes the protocol document. Copy the channel schema and the memory map from their tabs into `src/shared/`. The protocol document keeps only the paths.
+For this example, **Open → Installed driver…** on an installed UV-5R module fills the Channel and Memory tabs from the real files. **New from example** loads a short built-in clone driver, which is a blank to learn the form, not the UV-5R protocol. **Open → Driver file…** or **File → Open Driver…** (⌘/Ctrl+O) opens a JSON file if you already have a draft. **Save** (⌘/Ctrl+S) writes the same compiled protocol document. Copy the channel schema and the memory map from their tabs into `src/shared/`. The protocol document keeps only the paths.
 
 Segment addresses and skip ranges are hex in the form and numbers in the JSON. `endAddress` is inclusive.
 
 ## 3. Protocol
 
-Put the exported protocol in `configs/<model>.json`. The UV-5R model id is `baofeng-uv5r`, so the file is `configs/baofeng-uv5r.json`. `pack:release` rejects any other file name for that `id.model`.
+Put the saved protocol in `configs/<model>.json`. The UV-5R model id is `baofeng-uv5r`, so the file is `configs/baofeng-uv5r.json`. `pack:release` rejects any other file name for that `id.model`.
 
 Write the steps in the [Protocol DSL](/developer/protocols/dsl): exchanges (`send` / `expect`), chunked `read` / `write`, and, for a radio that programs memories with live CAT instead of a clone dump, `catRead` / `catWrite`. The UV-5R module does not use CAT. Kenwood TH-F6 does. That is a different module. Stay on the UV-5R file while you learn the shape.
 
