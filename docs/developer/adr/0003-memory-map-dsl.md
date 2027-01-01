@@ -170,3 +170,16 @@ Made-up example: with `memberIndexBase: 1`, a member count of `3` and members `[
 **`displayNumberOffset`.** `channelBindings` may set `displayNumberOffset` (integer ≥ 0, default `0`) in any map, paged or not. User-visible slot numbers become `index + displayNumberOffset` through `memoryMapChannelDisplayLabel()`, and [ADR 0013](./0013-memory-map-special-channels.md) special labels take precedence. The codec, `channelNumber`, selection keys and `RadioZone.channels` stay 0-based. `memberIndexBase` describes how zone members are stored; `displayNumberOffset` only changes what the user sees.
 
 Ships in ham-radio-api 18.15.0 and ham-radio-utils 4.31.0. As policy, with no new memory-map lint, a radio config whose memory map uses any addition above must set `minApiVersion` to 18.15.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Because `channelBindings` sets `additionalProperties: false`, this includes maps without `pageTable` that set `displayNumberOffset`. Maps without these keys are unchanged.
+
+## Amendment: menu layout for settings groups (2027-01-01)
+
+**Optional `layout` and `menuItems` on a settings group.** A `RadioMemoryMap.groups[]` entry may declare `layout?: "menu"` and, only with it, `menuItems?: { number: number; label: string; placeholder?: "notDecoded" | "noSetting" }[]`.
+
+- A group with `layout: "menu"` is shown as the radio's menu: one column, one row per menu item, in `ui.menu.number` order, each item once with its number. Fields that share a `ui.menu.number` form one item. Subgroup headings are not drawn in such a group.
+- When an item has several fields, a `menuItems` entry with the same number supplies the item label. A field whose label equals that item label stays on the item row; the other fields are indented under it, unnumbered. Without an entry, every field of the item is indented.
+- A `menuItems` entry with `placeholder` marks a menu item that has no field. `notDecoded` shows "Not decoded yet". `noSetting` shows only the label, for status screens and actions. Placeholders are display metadata, not fields, and never appear in decoded settings.
+- Fields without `ui.menu` in a menu group follow the numbered items, unnumbered.
+- Menu groups always show item numbers. The Show menu numbers preference still controls other groups.
+- Groups without `layout` keep the existing grid, column preference and menu-number behavior.
+
+`layout` and `menuItems` are display metadata. They do not change EEPROM layout, decode or encode. Ships in ham-radio-api 18.16.0 and ham-radio-utils 4.32.0. Because the group definition sets `additionalProperties: false`, a map that declares either key must set `minApiVersion` to 18.16.0 or the api version that first contains it ([ADR 0013](./0013-memory-map-special-channels.md) pattern). Maps without these keys are unchanged.

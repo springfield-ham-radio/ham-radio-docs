@@ -171,6 +171,19 @@ Non-reserved fields should include `ui` for schema-driven forms and tables.
 - **Settings sub-groups:** a group may include nested `groups`. Those become headed sections in the settings panel. Set field `ui.subgroup` to the nested group `id`. Fields without `subgroup` stay at the top of the panel. `collectMemoryMapUiGroups` applies this metadata and omits empty groups and empty sub-groups. Fields whose `ui.group` is not declared still appear after the declared groups.
 - **Descriptions:** field, group, and sub-group `description` values appear in a help-icon tooltip after the label. Integer `min` / `max`, short enum lists, and ASCII length are shown in that tooltip when a description is present.
 - **Front-panel menu:** optional `ui.menu` is `{ "number": 0, "code": "SQL" }`. The tooltip shows it as `Menu 0 · SQL`. Omit `menu` when the setting is not a numbered keypad item.
+- **Menu layout:** a group may set `layout: "menu"` and, only with it, optional `menuItems` entries `{ number, label, placeholder? }`. The UI draws one column: rows follow `ui.menu.number` in number order, each number shown once, with fields that share a number forming one item. Several fields under one number are sub-settings, indented and unnumbered. `placeholder` values are `notDecoded` ("Not decoded yet" after the label) or `noSetting` (label only). Display metadata only; maps that declare either key must set `minApiVersion` to 18.16.0 ([ADR 0003](/developer/adr/0003-memory-map-dsl#amendment-menu-layout-for-settings-groups-2027-01-01)).
+
+  ```json
+  {
+    "id": "display",
+    "label": "Display Func",
+    "layout": "menu",
+    "menuItems": [
+      { "number": 10, "label": "CH Mode Display" },
+      { "number": 12, "label": "Language", "placeholder": "notDecoded" }
+    ]
+  }
+  ```
 - **Display order:** struct field order is the EEPROM layout. Set `ui.order` (lower first) to change Settings-tab order without moving bytes. Fields without `order` keep declaration order.
 - **Per-channel extras:** put `ui` on fields of the `channelBindings.records` struct and set `ui.group` to `channel`. That id is not a settings group and is not declared in `groups`. `collectChannelMemoryMapUiFields` returns those fields for Channels-table columns. Bound RadioChannel fields (`rxfreq`, tones, …) are omitted. Use `formatMemoryMapFieldValue` for read-only cell text.
 
